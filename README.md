@@ -1,8 +1,8 @@
 # rpt-tui (Go rewrite)
 
 This repository is the Go rewrite of the Rust `rpt-tui`. It is part of the
-tools rebuild described in [`../../refactor/PLAN.md`](../../refactor/PLAN.md) and
-will replace the Rust implementation in `../util/rpt-tui` when the rebuild is
+tools rebuild described in `PLAN.md` in the `refactor` worktree, and will
+replace the Rust implementation in `../util/rpt-tui` when the rebuild is
 accepted.
 
 **Status:** step 10.1 only. There is no Go code yet. This repository currently
