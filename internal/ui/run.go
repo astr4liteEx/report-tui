@@ -12,7 +12,8 @@ import (
 // the user quits. It never writes to the report itself.
 func Run(root string, client *report.Client) error {
 	view := report.Load(root, client.Snapshot())
-	app := NewWithReport(root, view, client)
+	app := NewWithConfig(root, DefaultConfigPath(), view, client)
+	app.Clipboard = os.Stdout
 	term := terminal.New(os.Stdin, os.Stdout)
 	app.AttachTerminal(term)
 	m := &Model{App: app, Term: term}

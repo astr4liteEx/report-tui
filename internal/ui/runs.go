@@ -44,16 +44,24 @@ type Ended struct {
 
 // Entry is one run in the Runs panel.
 type Entry struct {
-	ID         uint64
-	Label      string
-	Run        *run.Run
-	Style      TakeoverStyle
-	Started    time.Time
-	Ended      *Ended
-	Scratch    *run.Scratch
-	FailedStep int
-	Expanded   bool
-	Scroll     int
+	ID          uint64
+	Label       string
+	Run         *run.Run
+	Style       TakeoverStyle
+	Started     time.Time
+	Ended       *Ended
+	Scratch     *run.Scratch
+	FailedStep  int
+	Expanded    bool
+	Scroll      int
+	Ephemeral   bool
+	ReturnFocus tui.Panel
+	RevGuard    *revGuard
+	SelectNew   *selectNew
+	Invocation  string
+	Params      []string
+	// Editor runs report their exit code in a toast, not as a run.
+	Editor bool
 }
 
 // Status is the run's own, else how it ended.

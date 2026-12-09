@@ -16,6 +16,9 @@ func (a *App) View() string {
 	if a.Runs.InRawTakeover() {
 		return ""
 	}
+	if a.overlayOpen() {
+		return a.overlayView()
+	}
 	if a.Runs.TakeoverID != 0 {
 		if e := a.Runs.Takeover(); e != nil && e.Style == Emulated {
 			return a.takeoverView(e)
@@ -251,10 +254,29 @@ func (a *App) footerLine(width int) string {
 		}
 		return cut(a.Theme.Muted("j/k scroll · esc back · q quit"), width)
 	}
+	key := func(action tui.Action) string {
+		ks := a.Bindings.Keys(action)
+		if len(ks) == 0 {
+			return ""
+		}
+		return ks[0].String()
+	}
 	var hints []string
 	switch a.focus {
-	case tui.PanelFindings, tui.PanelPages, tui.PanelProblems, tui.PanelScope, tui.PanelEvidence:
-		hints = []string{"enter open", "v validate", "j/k move", "tab focus", "q quit"}
+	case tui.PanelFindings:
+		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "n/s/d write", "e edit", "v validate", "q quit"}
+	case tui.PanelPages:
+		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "n/d write", "e edit", "q quit"}
+	case tui.PanelScope:
+		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "n/d write", "e edit", "q quit"}
+	case tui.PanelEvidence:
+		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "a/P write"}
+		if e := a.selectedEvidence(); e != nil && e.Record.File != "" && isTextFile(e.Record.File) {
+			hints = append(hints, "e edit")
+		}
+		hints = append(hints, "q quit")
+	case tui.PanelProblems:
+		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "j/k move", "e edit", "v validate", "q quit"}
 	case tui.PanelRuns:
 		if e := a.Runs.Selected(); e == nil || e.IsLive() {
 			hints = []string{"enter keys", "f takeover", "x kill", "tab focus", "q quit"}

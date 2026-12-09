@@ -65,8 +65,8 @@ func TestEvidenceTextPreviewShowsHeadAndReferences(t *testing.T) {
 			t.Errorf("text preview lacks %q:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "e edit") {
-		t.Fatalf("read-only evidence still offers a write:\n%s", out)
+	if !strings.Contains(out, "e edit") {
+		t.Fatalf("a text evidence file offers editing:\n%s", out)
 	}
 }
 

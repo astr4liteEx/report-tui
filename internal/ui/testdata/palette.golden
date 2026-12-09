@@ -1,0 +1,24 @@
+                                                                                                    
+     ╭─ palette ──────────────────────────────────────────────────────────────────────────────╮     
+     │ type to filter  /                                                                      │     
+     │ chains                                                                                 │     
+     │   edit  Open the selected finding or problem in your editor  e                         │     
+     │   new-finding  Add a finding (rpt finding add)  n                                      │     
+     │   set-severity  Set the selected finding's severity (rpt finding set)  s               │     
+     │   remove-finding  Remove the selected finding (rpt finding remove)  d                  │     
+     │   new-page  Add a page (rpt page add)  n                                               │     
+     │   remove-page  Remove the selected page, and take it out of the page lists (rpt page … │     
+     │   add-scope  Add a scope row (rpt scope add)  n                                        │     
+     │ needs a scope row (in the Scope view)                                                  │     
+     │   add-evidence  Copy a file in as the selected finding's or page's evidence (rpt evid… │     
+     │   prune-evidence  Delete the evidence files nothing references (rpt evidence prune)  P │     
+     │   jump  Go somewhere  ctrl-j                                                           │     
+     │ plugins                                                                                │     
+     │   greet  Say hello                                                                     │     
+     │ rpt                                                                                    │     
+     │   version  Show the version                                                            │     
+     │ ▸ finding  <id> [--json]                                                               │     
+     │ TUI actions                                                                            │     
+     │   quit  Quit  q, ctrl-c                                                                │     
+     ╰────────────────────────────────────────────────────────────────────────────────────────╯     
+                                                                                                    

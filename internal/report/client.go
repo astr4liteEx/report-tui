@@ -225,6 +225,76 @@ func (c *Client) Version() (Version, error) {
 	return Version{}, &Error{Command: "version", Reason: "unexpected output: no version record"}
 }
 
+// Commands is rpt's built-in commands and the plugins it found.
+type Commands struct {
+	Builtins []record.Command
+	Plugins  []record.Command
+}
+
+// Commands asks `rpt help --json`; a shadowed plugin is left out. This is
+// slow when plugins answer --describe, so callers run it in the background.
+func (c *Client) Commands() (Commands, error) {
+	res, err := c.call(true, "help", "--json")
+	if err != nil {
+		return Commands{}, err
+	}
+	var out Commands
+	for _, rec := range res.Records {
+		if rec.Kind != record.KindCommand {
+			continue
+		}
+		var cmd record.Command
+		if json.Unmarshal(rec.Raw, &cmd) != nil {
+			continue
+		}
+		if cmd.Source == record.SourceBuiltin {
+			out.Builtins = append(out.Builtins, cmd)
+		} else if !cmd.Shadowed {
+			out.Plugins = append(out.Plugins, cmd)
+		}
+	}
+	return out, nil
+}
+
+// Config asks for rpt.yaml as rpt reads it, with where its keys are.
+func (c *Client) Config() (*sdk.Config, error) {
+	records, problems, err := c.get([]string{"config", "get", "--lines"}, "config")
+	if err != nil {
+		return nil, err
+	}
+	configs := decodeKind[sdk.Config](records, "config")
+	if len(configs) == 0 {
+		why := "no config record"
+		if len(problems) > 0 {
+			why = problems[0].Message
+		}
+		return nil, &Error{Command: "config get", Reason: why}
+	}
+	return &configs[0], nil
+}
+
+// StartPluginSettings writes an empty x-<name> section through
+// `rpt config set --if-rev`, so the editor has somewhere to land.
+func (c *Client) StartPluginSettings(name, rev string) error {
+	res, err := c.call(true, "config", "set", "--json", "--if-rev", rev, "x-"+name, "{}")
+	if err != nil {
+		return err
+	}
+	if res.Code == 0 {
+		return nil
+	}
+	for _, rec := range res.Records {
+		if rec.Kind != record.KindProblem {
+			continue
+		}
+		var p sdk.Problem
+		if json.Unmarshal(rec.Raw, &p) == nil && p.Level == record.Error {
+			return &Error{Command: "config set", Reason: p.Message}
+		}
+	}
+	return &Error{Command: "config set", Code: res.Code, Stderr: res.Stderr}
+}
+
 // Problem is one validation problem shown in Problems.
 type Problem struct {
 	Path    string

@@ -6,12 +6,14 @@ package ui
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/rpt-tui/internal/config"
 	"github.com/astr4liteEx/rpt-tui/internal/report"
 	"github.com/astr4liteEx/rpt-tui/internal/run"
 	"github.com/astr4liteEx/rpt-tui/internal/terminal"
@@ -23,11 +25,18 @@ const (
 	confirmNone confirmKind = iota
 	confirmQuit
 	confirmDelete
+	confirmChain
 )
 
 type confirmState struct {
 	kind confirmKind
 	id   uint64
+	// A built-in chain that changes the report asks with its own question.
+	chain       config.Chain
+	hasChain    bool
+	question    string
+	expectVar   string
+	expectValue string
 }
 
 // App is the terminal-host application.
@@ -38,6 +47,8 @@ type App struct {
 	Theme    tui.Theme
 	Bindings *tui.Bindings
 	Terminal *terminal.Terminal
+	// Clipboard receives OSC 52 sequences; nil means copying is unavailable.
+	Clipboard io.Writer
 
 	Report *report.ReportView
 	Client *report.Client
@@ -66,6 +77,46 @@ type App struct {
 	expanded     bool
 	scroll       int
 	toast        string
+
+	// Configuration: the file it came from, the settings as read, the theme
+	// profile the terminal allows, and the files' last read times.
+	ConfigPath   string
+	ConfigDir    string
+	Config       config.Config
+	ConfigStamps configStamps
+	BackedUp     bool
+	Profile      tui.Profile
+
+	// The palette, a chain's form, the built-in list picker, the theme
+	// picker, the key guide and help.
+	Palette     *paletteState
+	ListPicker  *listPicker
+	ThemePicker *themePicker
+	Guide       *guideState
+	HelpOpen    bool
+	HelpScroll  int
+	Recent      []string
+
+	// Chains, keys and the file picker from the config.
+	Chains       []config.Chain
+	KeySettings  []config.KeySetting
+	FilePicker   string
+	ThemeSetting *config.ThemeSetting
+
+	// The rpt commands and plugins listed in the background.
+	commands *commandListing
+
+	// A picker run in progress and what it fills.
+	picking *picking
+
+	// A finding or page added by a built-in chain is selected when it ends.
+	selectNew *selectNew
+	// The report changed since the last refresh; finish then refresh once.
+	refreshPending bool
+
+	// Editor variables, as the TUI started.
+	EditorVisual string
+	EditorEditor string
 
 	confirm    confirmState
 	shouldQuit bool
@@ -107,17 +158,23 @@ func NewWithReport(root string, view *report.ReportView, client *report.Client) 
 }
 
 func newApp(root string, view *report.ReportView, client *report.Client) *App {
-	theme, _ := tui.ThemeByName("", "", tui.ProfileFromEnv(os.Getenv))
+	profile := tui.ProfileFromEnv(os.Getenv)
+	theme, _ := tui.ThemeByName("", "", profile)
+	cfg := config.Default()
 	a := &App{
 		Root:     root,
 		Report:   view,
 		Client:   client,
 		Theme:    theme,
+		Profile:  profile,
+		Config:   cfg,
 		Bindings: tui.NewBindings(tui.RptTUICatalog(), nil, nil),
 		Runs:     NewRuns(),
 		Width:    80, Height: 24,
-		current:  ViewFindings,
-		lastList: tui.PanelFindings,
+		current:      ViewFindings,
+		lastList:     tui.PanelFindings,
+		EditorVisual: os.Getenv("VISUAL"),
+		EditorEditor: os.Getenv("EDITOR"),
 	}
 	for _, v := range allViews {
 		a.viewFocus[int(v)] = v.panels()[0]
@@ -125,6 +182,13 @@ func newApp(root string, view *report.ReportView, client *report.Client) *App {
 	a.Pane = a.paneFor(a.Width, a.Height)
 	a.Runs.Pane = a.Pane
 	a.Runs.Full = run.Size{Rows: a.Height, Cols: a.Width}
+	return a
+}
+
+// NewWithConfig starts an app with the config at path (empty for defaults).
+func NewWithConfig(root, path string, view *report.ReportView, client *report.Client) *App {
+	a := NewWithReport(root, view, client)
+	a.installConfig(config.LoadFile(path), path)
 	return a
 }
 
@@ -203,7 +267,23 @@ func (a *App) launch(label string, argv []string, display Display, scratch *run.
 		return nil, errors.New("empty command")
 	}
 	launch := run.NewLaunch(argv, a.Root)
-	launch.Colors = run.DefaultColors()
+	if scratch != nil {
+		launch.Env = append(launch.Env, "RUN_TMP="+scratch.RunTmp())
+	}
+	return a.spawnLaunch(label, launch, display, scratch)
+}
+
+// spawnLaunch fills a launch with the report, selection and theme and starts
+// it in the pane or takeover. A chain has already set its own folder, steps
+// and RUN_TMP.
+func (a *App) spawnLaunch(label string, launch *run.Launch, display Display, scratch *run.Scratch) (*Entry, error) {
+	if len(launch.Argv) == 0 {
+		return nil, errors.New("empty command")
+	}
+	if launch.Dir == "" {
+		launch.Dir = a.Root
+	}
+	launch.Colors = a.runColors()
 	launch.Unset = append(launch.Unset, report.SelectionVars...)
 	launch.Unset = append(launch.Unset, a.Unset...)
 	launch.Env = append(launch.Env, "RPT_REPORT_DIR="+a.Root)
@@ -212,13 +292,11 @@ func (a *App) launch(label string, argv []string, display Display, scratch *run.
 	}
 	launch.Env = append(launch.Env, a.SelectionEnv()...)
 	launch.Env = append(launch.Env, a.Env...)
-	if scratch != nil {
-		launch.Env = append(launch.Env, "RUN_TMP="+scratch.RunTmp())
-	}
 	style := Emulated
 	if display.Style == Raw {
 		style = Raw
 	}
+	before := a.focus
 	r, err := run.Spawn(*launch, a.Pane)
 	if err != nil {
 		return nil, err
@@ -226,7 +304,7 @@ func (a *App) launch(label string, argv []string, display Display, scratch *run.
 	a.Runs.nextID++
 	e := &Entry{
 		ID: a.Runs.nextID, Label: label, Run: r, Style: style,
-		Started: time.Now(), Scratch: scratch,
+		Started: time.Now(), Scratch: scratch, ReturnFocus: before,
 	}
 	a.Runs.Entries = append(a.Runs.Entries, e)
 	a.Runs.Sync()
@@ -257,7 +335,15 @@ func (a *App) LiveCount() int { return a.Runs.LiveCount() }
 // Tick polls runs, applies pane sizes and finishes the ones that ended. It
 // reports whether anything changed.
 func (a *App) Tick() bool {
-	changed := false
+	changed := a.pollCommands()
+	// A picker run ends before the others: its output fills a field and the
+	// run itself is not kept.
+	if a.picking != nil {
+		if e := a.Runs.Entry(a.picking.Run); e != nil && !e.IsLive() {
+			a.finishPicker()
+			changed = true
+		}
+	}
 	var ended []uint64
 	for _, e := range a.Runs.Entries {
 		if e.Run == nil {
@@ -286,8 +372,48 @@ func (a *App) Tick() bool {
 	for _, id := range ended {
 		a.finish(id, false)
 	}
-	if len(ended) > 0 && a.Client != nil {
-		a.refresh()
+	if len(ended) > 0 {
+		if a.Client != nil {
+			a.refresh()
+		}
+		var toRemove []uint64
+		for _, id := range ended {
+			e := a.Runs.Entry(id)
+			if e == nil {
+				continue
+			}
+			if e.Editor && e.Ended != nil && e.Ended.Status.State == run.Exited && e.Ended.Status.Code != 0 {
+				a.pushToast(fmt.Sprintf("editor exited %d", e.Ended.Status.Code))
+			}
+			if e.SelectNew != nil {
+				a.selectNewItems(e.SelectNew)
+				e.SelectNew = nil
+			}
+			a.toastIfStale(e)
+			if e.Ephemeral {
+				toRemove = append(toRemove, id)
+			}
+		}
+		for _, id := range toRemove {
+			e := a.Runs.Entry(id)
+			if e == nil {
+				continue
+			}
+			focus := e.ReturnFocus
+			a.Runs.Remove(id)
+			if a.Runs.TakeoverID == id {
+				a.LeaveTakeover()
+			}
+			if a.focus == tui.PanelRuns {
+				a.setFocus(focus)
+			}
+		}
+		if len(toRemove) > 0 {
+			a.Runs.Keys = false
+		}
+		if a.configChanged() {
+			a.reloadConfig()
+		}
 	}
 	if a.Runs.Keys && a.Runs.SelectedLive() == nil && a.Runs.TakeoverID == 0 {
 		a.Runs.Keys = false
@@ -311,11 +437,16 @@ func (a *App) finish(id uint64, killed bool) {
 	}
 	e.Ended = &Ended{Status: status, Took: time.Since(e.Started)}
 	if e.Scratch != nil {
-		if n, ok := e.Scratch.FailedStep(); ok {
-			e.FailedStep = n
+		// A picker's output is read after it ends, before its scratch goes.
+		if a.picking != nil && a.picking.Run == id {
+			// finishPicker reads the output and removes the folder.
+		} else {
+			if n, ok := e.Scratch.FailedStep(); ok {
+				e.FailedStep = n
+			}
+			_ = e.Scratch.Remove()
+			e.Scratch = nil
 		}
-		_ = e.Scratch.Remove()
-		e.Scratch = nil
 	}
 	if a.Runs.TakeoverID == id {
 		a.LeaveTakeover()
@@ -327,11 +458,29 @@ func (a *App) finish(id uint64, killed bool) {
 
 // HandleKey processes one Bubble Tea key press.
 func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
+	if a.Guide != nil {
+		a.guideKey(msg)
+		return true
+	}
 	if a.confirm.kind != confirmNone {
 		return a.confirmKey(msg)
 	}
 	if a.toast != "" {
 		a.toast = ""
+	}
+	if a.HelpOpen {
+		a.helpKey(msg)
+		return true
+	}
+	if a.ThemePicker != nil {
+		a.themePickerKey(msg)
+		return true
+	}
+	if a.ListPicker != nil {
+		return a.listPickerKey(msg)
+	}
+	if a.Palette != nil && a.picking == nil {
+		return a.paletteKey(msg)
 	}
 	if target := a.Runs.KeyTarget(); target != nil {
 		if action, ok := a.Bindings.RunAction(tui.KeyFrom(msg)); ok {
@@ -348,17 +497,34 @@ func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
 		target.Run.SendKey(msg)
 		return true
 	}
-	action, ok := a.Bindings.ActionMsg(msg, a.focus)
-	if !ok {
-		return false
+	key := tui.KeyFrom(msg)
+	action, ok := a.Bindings.Action(key, a.focus)
+	if ok {
+		a.act(action)
+		return true
 	}
-	a.act(action)
-	return true
+	if name, ok := a.Bindings.Hotkey(key); ok {
+		a.hotkey(name)
+		return true
+	}
+	return false
 }
 
 // act performs one bound action.
 func (a *App) act(action tui.Action) {
 	switch action {
+	case tui.ActionPalette:
+		a.openPalette()
+	case tui.ActionHelp:
+		a.openHelp()
+	case tui.ActionTheme:
+		a.openThemePicker()
+	case tui.ActionReloadConfig:
+		a.reloadConfig()
+	case tui.ActionFixKeys:
+		a.openGuide()
+	case tui.ActionPluginSettings:
+		a.pluginSettings()
 	case tui.ActionQuit:
 		if a.AnyLive() {
 			a.confirm = confirmState{kind: confirmQuit}
@@ -401,11 +567,18 @@ func (a *App) act(action tui.Action) {
 		}
 	case tui.ActionRerun:
 		// Re-running arrives with history in step 10.5.
-	case tui.ActionEdit, tui.ActionCheck, tui.ActionCopy, tui.ActionCopyRef,
-		tui.ActionNewFinding, tui.ActionSetSeverity, tui.ActionRemoveFinding,
+	case tui.ActionEdit:
+		a.editAction()
+	case tui.ActionNewFinding, tui.ActionSetSeverity, tui.ActionRemoveFinding,
 		tui.ActionNewPage, tui.ActionRemovePage, tui.ActionAddScope,
 		tui.ActionRemoveScope, tui.ActionAddEvidence, tui.ActionPruneEvidence:
-		// Write actions, the editor, copying and checkers are later steps.
+		a.writeAction(action)
+	case tui.ActionCopy:
+		a.copySelected(false)
+	case tui.ActionCopyRef:
+		a.copySelected(true)
+	case tui.ActionCheck, tui.ActionClearHistory, tui.ActionExport:
+		// Checkers, copying, rerun, history and export arrive in 10.5.
 	}
 }
 
@@ -438,6 +611,8 @@ func (a *App) confirmKey(msg tea.KeyPressMsg) bool {
 				a.Runs.Remove(e.ID)
 				a.Runs.Sync()
 			}
+		case confirmChain:
+			a.confirmedChain(c)
 		}
 		return true
 	case 'n', 'N':
@@ -547,8 +722,28 @@ func (a *App) HandleMouse(msg tea.MouseMsg) {
 	target.Run.SendMouse(msg, origin)
 }
 
-// HandlePaste forwards pasted text to the run that has the keys.
+// HandlePaste puts pasted text in the palette, form or list picker, or sends
+// it to the run that has the keys. A pasted line break is a space and never
+// runs the line.
 func (a *App) HandlePaste(text string) {
+	if a.Palette != nil && a.picking == nil {
+		paste := strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ", "\t", " ").Replace(text)
+		if a.Palette.Form != nil {
+			a.Palette.Form.Form.Paste(paste)
+			return
+		}
+		if a.Palette.Args != nil {
+			a.Palette.Args.Text += paste
+			return
+		}
+		a.Palette.P.Type(paste)
+		return
+	}
+	if a.ListPicker != nil {
+		a.ListPicker.Query += strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ", "\t", " ").Replace(text)
+		a.ListPicker.Sel = 0
+		return
+	}
 	if target := a.Runs.KeyTarget(); target != nil {
 		target.Run.SendPaste(text)
 	}
@@ -633,6 +828,8 @@ func (a *App) ConfirmPrompt() string {
 		return fmt.Sprintf("kill %d live run and quit? y/n", a.LiveCount())
 	case confirmDelete:
 		return "delete this run? y/n"
+	case confirmChain:
+		return a.confirm.question
 	default:
 		return ""
 	}
