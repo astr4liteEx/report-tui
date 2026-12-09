@@ -43,6 +43,9 @@ func (a *App) installConfig(cfg config.Config, path string) {
 	var errors []string
 	errors = append(errors, cfg.Errors...)
 	for _, t := range a.Bindings.Troubles {
+		if t.Kind == tui.TroubleIncluded {
+			continue
+		}
 		if _, _, ok := troubleSide(t); !ok {
 			errors = append(errors, t.String())
 		}
@@ -246,6 +249,9 @@ func (a *App) reloadConfig() {
 		errors = append(errors, "history: changes apply at the next start")
 	}
 	for _, t := range a.Bindings.Troubles {
+		if t.Kind == tui.TroubleIncluded {
+			continue
+		}
 		if _, _, ok := troubleSide(t); !ok {
 			errors = append(errors, t.String())
 		}

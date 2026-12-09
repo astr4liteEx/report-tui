@@ -26,3 +26,21 @@ func TestMarksSayHowARunEnded(t *testing.T) {
 		}
 	}
 }
+
+func TestRemovingARunKeepsTheSelectionAndTakeoverOnTheSameRuns(t *testing.T) {
+	r := NewRuns()
+	for id := uint64(1); id <= 3; id++ {
+		r.Entries = append(r.Entries, &Entry{ID: id, Label: "run" + string(rune('0'+id))})
+	}
+	r.Sync()
+	r.SelectID(2)
+	r.TakeoverID = 3
+	r.Remove(1)
+	if r.TakeoverID != 3 || r.Selected() == nil || r.Selected().ID != 2 {
+		t.Fatalf("after removing another run: takeover=%d selected=%+v", r.TakeoverID, r.Selected())
+	}
+	r.Remove(3)
+	if r.TakeoverID != 0 || r.Selected() == nil || r.Selected().ID != 2 {
+		t.Fatalf("after removing the taken-over run: takeover=%d selected=%+v", r.TakeoverID, r.Selected())
+	}
+}

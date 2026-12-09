@@ -27,6 +27,9 @@ func (a *App) evidencePreview() preview {
 	lines := []string{}
 	path := e.Record.File
 	info, infoErr := evidenceInfo(path, e.Record.Exists)
+	if infoErr != nil || info == nil || !info.image {
+		a.hideImage()
+	}
 	if !e.Record.Exists {
 		if path == "" {
 			lines = append(lines, a.Theme.Error("✘ outside the report: rpt reads only files inside it"))
@@ -112,6 +115,7 @@ func wrapEvidence(s string, width int) []string {
 // nil means the caption alone.
 func (a *App) evidenceImage(path string, width, height int) []string {
 	if !a.ImageCellSet || a.ImageCell.Width <= 0 || a.ImageCell.Height <= 0 {
+		a.hideImage()
 		return nil
 	}
 	getenv := a.ImageEnv

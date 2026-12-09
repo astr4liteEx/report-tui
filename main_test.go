@@ -41,3 +41,14 @@ func TestUnknownArgumentExitsTwo(t *testing.T) {
 		t.Fatalf("stderr = %q", errOut.String())
 	}
 }
+
+func TestDirectStartupNeedsRptOnPath(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	var out, errOut bytes.Buffer
+	if code := run(nil, &out, &errOut); code != 2 {
+		t.Fatalf("exit = %d", code)
+	}
+	if !strings.Contains(errOut.String(), "rpt not found on PATH") {
+		t.Fatalf("stderr = %q", errOut.String())
+	}
+}
