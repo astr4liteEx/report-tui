@@ -398,10 +398,11 @@ func set(words string) map[string]bool {
 }
 
 func language(info string) string {
-	lang := strings.ToLower(strings.Fields(info)[0])
-	if len(strings.Fields(info)) == 0 {
+	fields := strings.Fields(info)
+	if len(fields) == 0 {
 		return ""
 	}
+	lang := strings.ToLower(fields[0])
 	switch lang {
 	case "bash", "shell", "zsh":
 		return "sh"

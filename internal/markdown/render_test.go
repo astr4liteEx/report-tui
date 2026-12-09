@@ -109,3 +109,10 @@ func TestRenderListWrapsWithAHangingMarker(t *testing.T) {
 		t.Fatalf("marker on every line: %v", lines)
 	}
 }
+
+func TestRenderAFenceWithNoLanguageDoesNotPanic(t *testing.T) {
+	lines := Render("```\nplain\n```", theme(t), 80)
+	if !strings.Contains(text(lines), "plain") {
+		t.Fatalf("plain fence: %v", text(lines))
+	}
+}
