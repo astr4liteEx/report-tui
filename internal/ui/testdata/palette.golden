@@ -1,5 +1,6 @@
                                                                                                     
      ╭─ palette ──────────────────────────────────────────────────────────────────────────────╮     
+     │                                                                                        │     
      │ type to filter  /                                                                      │     
      │ chains                                                                                 │     
      │   edit  Open the selected finding or problem in your editor  e                         │     
@@ -18,7 +19,6 @@
      │ rpt                                                                                    │     
      │   version  Show the version                                                            │     
      │ ▸ finding  <id> [--json]                                                               │     
-     │ TUI actions                                                                            │     
-     │   quit  Quit  q, ctrl-c                                                                │     
+     │                                                                                        │     
      ╰────────────────────────────────────────────────────────────────────────────────────────╯     
                                                                                                     

@@ -88,9 +88,10 @@ func runColourPTY(t *testing.T, themeConfig string, noColor bool) {
 
 	emu := cvt.NewSafeEmulator(100, 30)
 	t.Cleanup(func() { _ = emu.Close() })
+	// One reader, raw first: when the emulator shows the text, the captured
+	// bytes are already there. A second reader races the screen check.
 	raw := &lockedBuffer{}
-	go func() { _, _ = io.Copy(io.MultiWriter(emu, raw), p) }()
-	go func() { _, _ = io.Copy(emu, p) }()
+	go func() { _, _ = io.Copy(io.MultiWriter(raw, emu), p) }()
 
 	if s := untilScreen(t, emu, "Invented finding", 10*time.Second); !strings.Contains(s, "Invented finding") {
 		t.Fatalf("screen did not show the invented report:\n%s", s)

@@ -63,6 +63,8 @@ func selectRow(t *testing.T, a *App, name string) {
 
 func TestPaletteGroupsFoldRankingAndRecents(t *testing.T) {
 	f := newFixture(t)
+	// Tall enough that every group is visible below the palette's own padding.
+	f.app.SetSize(100, 30)
 	writeConfig(t, f, "chains:\n  jump:\n    description: Go somewhere\n    steps: [echo jump]\n")
 	f.app.commands = fakeCommands()
 	typeKey(f.app, '/', "/")

@@ -63,6 +63,22 @@ listed below.
   for both the default charm and terminal themes. Test:
   `TestColoursReachTheRealTerminal`.
 
+## Post-audit visual fix: panel padding
+
+The user reported that content sat directly on the top and bottom borders of
+every box. The Rust screen draws its lists flush too, so this is a deliberate
+visual change rather than copied Rust behaviour. `panelBottom` now keeps one
+blank row inside each border when a box has at least seven rows; a shorter box
+drops the padding rather than a content row. The layout heights reserve those
+rows, so Problems still shows both rows at 80x24, and the emulated run pane is
+18 rows rather than 20 to match the right panel's content. Previews, overlays
+and the run pane share the rule. Tests:
+`TestPanelsKeepVerticalPaddingAt80x24` and
+`TestShortTerminalDropsPaddingInsteadOfRows`; the layout goldens and
+`TestHostInARealPTY` pane sizes were updated. The colour PTY test now uses one
+reader that writes the raw capture before the emulator, so a screen match
+cannot race the colour check.
+
 ## Missing: write-chain end-to-end round-trips
 
 The view keys, forms, confirmations, built-in steps, `--if-rev` arguments and

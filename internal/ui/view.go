@@ -52,6 +52,43 @@ func (a *App) bodyHeight() int {
 	return max(3, a.Height-1-extra-1)
 }
 
+// leftHeights splits the body into the Findings/Pages main panel, Problems and
+// Runs. The small panels ask for a blank row inside each border; a short
+// terminal drops the padding before it drops a row.
+func (a *App) leftHeights(bodyH int) (mainH, probH, runsH int) {
+	probWant := max(7, min(len(a.Report.Problems)+5, 10))
+	runWant := max(7, min(max(len(a.Runs.Entries), 1)+5, 8))
+	mainH = bodyH - probWant - runWant
+	if mainH >= 3 {
+		return mainH, probWant, runWant
+	}
+	// Too short for padding: keep the rows and use borders only.
+	probH = max(3, min(len(a.Report.Problems)+2, 8))
+	runsH = max(3, min(max(len(a.Runs.Entries), 1)+2, 7))
+	mainH = bodyH - probH - runsH
+	if mainH >= 3 {
+		return mainH, probH, runsH
+	}
+	// Too short even for three bordered panels: give each its one row.
+	return max(3, bodyH-6), 3, 3
+}
+
+// mainHeights splits Scope/Evidence and Runs. It keeps the Runs panel's
+// padding when there is room, then falls back to borders only.
+func (a *App) mainHeights(bodyH int) (mainH, runsH int) {
+	runWant := max(7, min(max(len(a.Runs.Entries), 1)+5, 8))
+	mainH = bodyH - runWant
+	if mainH >= 3 {
+		return mainH, runWant
+	}
+	runsH = max(3, min(max(len(a.Runs.Entries), 1)+2, 7))
+	mainH = bodyH - runsH
+	if mainH >= 3 {
+		return mainH, runsH
+	}
+	return 3, max(3, bodyH-3)
+}
+
 func (a *App) headerLines(width int) []string {
 	keys := func(action tui.Action) string {
 		if ks := a.Bindings.Keys(action); len(ks) > 0 {
@@ -136,37 +173,28 @@ func (a *App) homeView() string {
 
 	var left []string
 	var right []string
-	runsH := max(5, min(len(a.Runs.Entries)+2, 8))
-	if len(a.Runs.Entries) == 0 {
-		runsH = 5
-	}
 	switch a.current {
 	case ViewFindings, ViewPages:
-		probH := max(3, min(len(a.Report.Problems)+2, 7))
-		mainH := bodyH - probH - runsH
-		if mainH < 3 {
-			mainH = 3
-			probH = max(3, bodyH-mainH-runsH)
-		}
+		mainH, probH, runsH := a.leftHeights(bodyH)
 		var main string
 		if a.current == ViewPages {
-			main = a.panel("Pages", a.focus == tui.PanelPages, leftW, mainH, a.pageRows(mainH-2, leftW-4))
+			main = a.panel("Pages", a.focus == tui.PanelPages, leftW, mainH, a.pageRows(panelRows(mainH), leftW-4))
 		} else {
-			main = a.panel(a.findingsTitle(), a.focus == tui.PanelFindings, leftW, mainH, a.findingRows(mainH-2, leftW-4))
+			main = a.panel(a.findingsTitle(), a.focus == tui.PanelFindings, leftW, mainH, a.findingRows(panelRows(mainH), leftW-4))
 		}
 		left = append(left, strings.Split(main, "\n")...)
-		left = append(left, strings.Split(a.panel("Problems", a.focus == tui.PanelProblems, leftW, probH, a.problemRows(probH-2, leftW-4)), "\n")...)
-		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel("Problems", a.focus == tui.PanelProblems, leftW, probH, a.problemRows(panelRows(probH), leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == tui.PanelRuns, leftW, runsH, a.runRows(panelRows(runsH), leftW-4)), "\n")...)
 	default:
-		mainH := max(3, bodyH-runsH)
+		mainH, runsH := a.mainHeights(bodyH)
 		var main string
 		if a.current == ViewScope {
-			main = a.panel(a.scopeTitle(), a.focus == tui.PanelScope, leftW, mainH, a.scopeRows(mainH-2, leftW-4))
+			main = a.panel(a.scopeTitle(), a.focus == tui.PanelScope, leftW, mainH, a.scopeRows(panelRows(mainH), leftW-4))
 		} else {
-			main = a.panelBottom("Evidence", a.evidenceCountsText(), a.focus == tui.PanelEvidence, leftW, mainH, a.evidenceRows(mainH-2, leftW-4))
+			main = a.panelBottom("Evidence", a.evidenceCountsText(), a.focus == tui.PanelEvidence, leftW, mainH, a.evidenceRows(panelRows(mainH), leftW-4))
 		}
 		left = append(left, strings.Split(main, "\n")...)
-		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == tui.PanelRuns, leftW, runsH, a.runRows(panelRows(runsH), leftW-4)), "\n")...)
 	}
 
 	if a.focus == tui.PanelRuns {
@@ -212,7 +240,7 @@ func (a *App) fullPreviewView() string {
 func (a *App) previewPanel(width, height int, full bool) string {
 	p := a.preview()
 	title := p.title
-	inner := height - 2
+	inner := panelRows(height)
 	start := 0
 	if full {
 		if a.scroll > len(p.lines)-inner {
@@ -253,7 +281,7 @@ func (a *App) runPanel(width, height int) string {
 		lines = []string{a.Theme.Muted("No output.")}
 	}
 	if e.Run == nil {
-		if inner := height - 2; inner > 0 && len(lines) > inner {
+		if inner := panelRows(height); inner > 0 && len(lines) > inner {
 			lines = lines[len(lines)-inner:]
 		}
 	}
@@ -310,6 +338,20 @@ func (a *App) footerLine(width int) string {
 	return cut(a.Theme.Muted(" "+strings.Join(hints, " · ")), width)
 }
 
+// panelPadding is the blank rows a panel keeps inside its top and bottom
+// border. A box too short for them drops the padding instead of a row.
+func panelPadding(h int) int {
+	if h >= 7 {
+		return 1
+	}
+	return 0
+}
+
+// panelRows is how many content rows fit in a panel of height h.
+func panelRows(h int) int {
+	return max(0, h-2-2*panelPadding(h))
+}
+
 // panel draws a rounded panel with a title and already-styled content.
 func (a *App) panel(title string, focused bool, w, h int, lines []string) string {
 	return a.panelBottom(title, "", focused, w, h, lines)
@@ -346,10 +388,12 @@ func (a *App) panelBottom(title, bottomText string, focused bool, w, h int, line
 	var b strings.Builder
 	b.WriteString(border.Render(top))
 	b.WriteByte('\n')
+	vpad := panelPadding(h)
+	contentRows := h - 2 - 2*vpad
 	for i := 0; i < h-2; i++ {
 		line := ""
-		if i < len(lines) {
-			line = lines[i]
+		if row := i - vpad; row >= 0 && row < contentRows && row < len(lines) {
+			line = lines[row]
 		}
 		line = termCut(line, contentW)
 		b.WriteString(border.Render("│"))

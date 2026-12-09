@@ -89,7 +89,7 @@ func TestHostInARealPTY(t *testing.T) {
 	go func() { _, _ = io.Copy(emu, p) }()
 	t.Cleanup(func() { _ = emu.Close() })
 
-	if s := untilScreen(t, emu, "start:", 8*time.Second); !strings.Contains(s, "start:20 43") {
+	if s := untilScreen(t, emu, "start:", 8*time.Second); !strings.Contains(s, "start:18 43") {
 		t.Fatalf("pane did not start at its size:\n%s", s)
 	}
 
@@ -114,7 +114,7 @@ func TestHostInARealPTY(t *testing.T) {
 	if _, err := p.Write([]byte("\x14b\r")); err != nil {
 		t.Fatal(err)
 	}
-	if s := untilScreen(t, emu, "size:20 43 got:b", 8*time.Second); !strings.Contains(s, "size:20 43 got:b") {
+	if s := untilScreen(t, emu, "size:18 43 got:b", 8*time.Second); !strings.Contains(s, "size:18 43 got:b") {
 		t.Fatalf("pane did not come back at its size:\n%s", s)
 	}
 

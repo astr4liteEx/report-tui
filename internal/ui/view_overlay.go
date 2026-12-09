@@ -15,6 +15,7 @@ func (a *App) overlayView() string {
 	w := max(24, a.Width)
 	h := max(6, a.Height)
 	innerW := max(20, min(90, w-4))
+	rows := panelRows(h - 2)
 	title := "palette"
 	lines := []string{}
 	switch {
@@ -23,7 +24,7 @@ func (a *App) overlayView() string {
 		lines = a.guideView(innerW)
 	case a.HelpOpen:
 		title = "keys"
-		lines = a.helpView(h - 4)
+		lines = a.helpView(rows)
 	case a.ThemePicker != nil:
 		title = "theme"
 		lines = a.themeView()
@@ -42,7 +43,7 @@ func (a *App) overlayView() string {
 			lines = a.argLines(innerW - 4)
 		default:
 			a.paletteRows()
-			lines = strings.Split(a.Palette.P.View(a.Theme, innerW-4, h-4), "\n")
+			lines = strings.Split(a.Palette.P.View(a.Theme, innerW-4, rows), "\n")
 		}
 	}
 	if a.toast != "" {

@@ -253,7 +253,9 @@ func NewWithConfig(root, path string, view *report.ReportView, client *report.Cl
 }
 
 func (a *App) paneFor(w, h int) run.Size {
-	return run.Size{Rows: max(5, h-4), Cols: max(20, w-a.leftWidthFor(w)-4)}
+	// The right panel uses the rows between the header and footer; a blank
+	// row above and below its content keeps the run's screen off the border.
+	return run.Size{Rows: max(5, panelRows(max(3, h-2))), Cols: max(20, w-a.leftWidthFor(w)-4)}
 }
 
 // leftWidthFor is the left column's width: about two fifths, as the Rust

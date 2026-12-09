@@ -27,6 +27,8 @@ func selectEvidence(t *testing.T, a *App, shown string) {
 
 func TestEvidenceListsFilesUnderOwnersThenOrphans(t *testing.T) {
 	f := newFixture(t)
+	// Tall enough for every group below the Evidence panel's own padding.
+	f.app.SetSize(100, 28)
 	typeKey(f.app, '4', "4")
 	out := screen(f.app)
 	order := []string{
@@ -188,6 +190,7 @@ func maskEvidenceTime(s string) string {
 
 func TestEvidenceGolden(t *testing.T) {
 	f := newFixture(t)
+	f.app.SetSize(100, 28)
 	typeKey(f.app, '4', "4")
 	selectEvidence(t, f.app, "evidence/notes.txt")
 	f.app.Root = "/report"
