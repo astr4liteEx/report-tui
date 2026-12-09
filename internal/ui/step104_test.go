@@ -807,3 +807,35 @@ func TestRunIsToldTheThemesBackground(t *testing.T) {
 		t.Fatalf("reply = %q", out)
 	}
 }
+
+func TestPaletteRunsANoArgumentCommandAtOnce(t *testing.T) {
+	f := newFixture(t)
+	f.app.commands = fakeCommands()
+	typeKey(f.app, '/', "/")
+	selectRow(t, f.app, "version")
+	sendKey(f.app, tea.KeyEnter)
+	if f.app.Palette != nil {
+		t.Fatal("palette opened an argument line for a bare command")
+	}
+	if e := f.app.Selected(); e == nil || e.Label != "rpt version" {
+		t.Fatalf("run = %+v", e)
+	}
+}
+
+func TestBuiltInFormFromThePaletteEscapesBackToTheList(t *testing.T) {
+	f := newFixture(t)
+	typeKey(f.app, '/', "/")
+	selectRow(t, f.app, "new-finding")
+	sendKey(f.app, tea.KeyEnter)
+	if f.app.Palette == nil || f.app.Palette.Form == nil || f.app.Palette.FormAlone {
+		t.Fatalf("form = %+v", f.app.Palette)
+	}
+	sendKey(f.app, tea.KeyEsc)
+	if f.app.Palette == nil || f.app.Palette.Form != nil {
+		t.Fatalf("esc did not return to the list: %+v", f.app.Palette)
+	}
+	f.app.paletteKey(tea.KeyPressMsg{Code: tea.KeyEsc})
+	if f.app.Palette != nil {
+		t.Fatal("second esc did not close the palette")
+	}
+}

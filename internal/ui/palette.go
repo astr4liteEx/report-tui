@@ -63,7 +63,7 @@ func (a *App) paletteEntries() []tui.Entry {
 		e := tui.Entry{Kind: tui.ChainKind, Name: "edit", Builtin: true,
 			Summary: "Open the selected finding or problem in your editor", Key: written(tui.ActionEdit)}
 		if _, ok := a.editTarget(); !ok {
-			e.Disabled = "needs a finding or problem"
+			e.Disabled = "edit: needs a finding or problem"
 		}
 		out = append(out, e)
 	}
@@ -82,10 +82,12 @@ func (a *App) paletteEntries() []tui.Entry {
 		switch c.Name {
 		case "remove-scope":
 			if why := a.noScopeRow(); why != "" {
-				e.Disabled = why
+				e.Disabled = c.Name + ": " + why
 			}
 		default:
-			e.Disabled = unmet(c.Needs)
+			if why := unmet(c.Needs); why != "" {
+				e.Disabled = c.Name + ": " + why
+			}
 		}
 		out = append(out, e)
 	}
@@ -93,7 +95,10 @@ func (a *App) paletteEntries() []tui.Entry {
 		if c.Name == "edit" {
 			continue
 		}
-		e := tui.Entry{Kind: tui.ChainKind, Name: c.Name, Summary: c.Description, Disabled: unmet(c.Needs)}
+		e := tui.Entry{Kind: tui.ChainKind, Name: c.Name, Summary: c.Description}
+		if why := unmet(c.Needs); why != "" {
+			e.Disabled = c.Name + ": " + why
+		}
 		if k, ok := a.hotkeyNamed(c.Name); ok {
 			e.Key = k.String()
 		} else if action, ok := config.BuiltinAction(c.Name); ok {
@@ -419,8 +424,15 @@ func (a *App) paletteChoose(rows []tui.Row) {
 	case tui.ChainKind:
 		if entry.Builtin {
 			if action, ok := config.BuiltinAction(entry.Name); ok {
+				query := a.Palette.P.Query
 				a.Palette = nil
 				a.writeAction(tui.Action(action))
+				// A form opened from the list returns to the list, with the
+				// query it had.
+				if a.Palette != nil && a.Palette.Form != nil && a.Palette.FormAlone {
+					a.Palette.FormAlone = false
+					a.Palette.P.Query = query
+				}
 				return
 			}
 			if entry.Name == "edit" {
@@ -522,8 +534,6 @@ func commandForms(c record.Command) []usageForm {
 					row.Args = part
 					row.Summary = strings.Join(words[1:], " ")
 				}
-			} else if len(words) > 0 && !strings.HasPrefix(words[0], "<") {
-				continue
 			} else {
 				row = usageForm{Name: c.Name, Summary: c.Summary}
 				if len(words) > 0 && strings.HasPrefix(words[0], "<") {

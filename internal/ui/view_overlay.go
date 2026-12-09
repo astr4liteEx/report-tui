@@ -45,6 +45,9 @@ func (a *App) overlayView() string {
 			lines = strings.Split(a.Palette.P.View(a.Theme, innerW-4, h-4), "\n")
 		}
 	}
+	if a.toast != "" {
+		lines = append([]string{a.Theme.Error(termCut(" ⚠ "+a.toast, innerW-4)), ""}, lines...)
+	}
 	panel := a.panel(title, true, innerW, h-2, lines)
 	// Centre the panel.
 	left := max(0, (w-innerW)/2)

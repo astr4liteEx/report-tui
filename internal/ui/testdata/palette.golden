@@ -9,7 +9,7 @@
      │   new-page  Add a page (rpt page add)  n                                               │     
      │   remove-page  Remove the selected page, and take it out of the page lists (rpt page … │     
      │   add-scope  Add a scope row (rpt scope add)  n                                        │     
-     │ needs a scope row (in the Scope view)                                                  │     
+     │ remove-scope: needs a scope row (in the Scope view)                                    │     
      │   add-evidence  Copy a file in as the selected finding's or page's evidence (rpt evid… │     
      │   prune-evidence  Delete the evidence files nothing references (rpt evidence prune)  P │     
      │   jump  Go somewhere  ctrl-j                                                           │     

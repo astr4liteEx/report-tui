@@ -86,6 +86,7 @@ func (a *App) pollCommands() bool {
 			return true
 		}
 		l.Ready, l.Commands = true, res.commands
+		l.Failed, l.Error = false, ""
 		cfg := a.Config
 		before := len(cfg.Errors)
 		config.DropChainsNamedLikeCommands(&cfg, l.BuiltinNames())

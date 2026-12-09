@@ -247,7 +247,11 @@ func (a *App) editConfig(edit func(string) (string, bool), byHand string) {
 		return
 	}
 	if !a.BackedUp {
-		if err := os.WriteFile(a.ConfigPath+".bak", data, 0o600); err != nil {
+		mode := os.FileMode(0o600)
+		if fi, err := os.Stat(a.ConfigPath); err == nil {
+			mode = fi.Mode().Perm()
+		}
+		if err := os.WriteFile(a.ConfigPath+".bak", data, mode); err != nil {
 			a.pushToast("could not back up config.yaml (" + err.Error() + "); to keep this, " + byHand)
 			return
 		}
