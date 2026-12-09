@@ -254,10 +254,7 @@ func (a *App) footerLine(width int) string {
 	var hints []string
 	switch a.focus {
 	case tui.PanelFindings, tui.PanelPages, tui.PanelProblems, tui.PanelScope, tui.PanelEvidence:
-		hints = []string{"enter open", "j/k move", "tab focus", "q quit"}
-		if a.focus != tui.PanelPages {
-			hints = append(hints[:1], append([]string{"v validate"}, hints[1:]...)...)
-		}
+		hints = []string{"enter open", "v validate", "j/k move", "tab focus", "q quit"}
 	case tui.PanelRuns:
 		if e := a.Runs.Selected(); e == nil || e.IsLive() {
 			hints = []string{"enter keys", "f takeover", "x kill", "tab focus", "q quit"}
