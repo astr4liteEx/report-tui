@@ -348,9 +348,17 @@ func (a *App) exportKey(msg tea.KeyPressMsg) bool {
 		if len(r) > 0 {
 			p.Text = string(r[:len(r)-1])
 		}
-	case tea.KeySpace:
-		p.Text += " "
 	default:
+		if msg.Mod&tea.ModCtrl != 0 {
+			if msg.Code == 'u' {
+				p.Text = ""
+			}
+			return true
+		}
+		if msg.Code == tea.KeySpace {
+			p.Text += " "
+			return true
+		}
 		if text, ok := compactKey(msg); ok {
 			p.Text += text
 		}
