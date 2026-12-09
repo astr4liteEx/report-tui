@@ -19,7 +19,7 @@ Sources are marked:
 ## 1. Process contract, startup and report discovery
 
 - [ ] `rpt-tui --describe` exits 0 and prints exactly one line of JSON for rpt's plugin protocol. [README]
-- [ ] The description has summary `Terminal UI for a report: run rpt, plugins and chains`, usage `rpt tui`, version `v0.2.0`, and no `input` or `output` members. [test: tests/startup.rs]
+- [ ] The description has summary `Terminal UI for a report: run rpt, plugins and chains`, usage `rpt tui`, the TUI's own version (v0.2.0 in the Rust build), and no `input` or `output` members. [test: tests/startup.rs]
 - [ ] rpt-tui is usable both as an rpt plugin (`rpt tui`) and directly (`rpt-tui`). [README]
 - [ ] The build targets Linux amd64 and arm64 and requires rpt v0.2.0 or newer with record schema 3. [README]
 - [ ] The report is the one rpt itself would use: `$RPT_REPORT_DIR` when set, otherwise the nearest folder at or above the working directory that holds `rpt.yaml`. [README]
@@ -128,6 +128,7 @@ Sources are marked:
 - [ ] A run started in Evidence gets `RPT_EVIDENCE_FILE` (absolute) and the file's finding as `RPT_FINDING_*`, or its page as `RPT_PAGE_*`, and neither for an orphan. [README, config, test: tests/evidence_view.rs]
 - [ ] `a` adds a file to the selected file's finding or page; on an orphan it says a finding or page is needed and opens no form. [README, config, test: tests/pages_view.rs]
 - [ ] `P` prunes orphan evidence after asking with the number of orphans, using `rpt evidence prune --yes`. [README, config]
+- [ ] rpt-tui decides the image protocol from the environment and never queries the terminal; `reload-config` applies an `images` change. [config]
 - [ ] Image protocols: `auto` uses kitty in kitty/Ghostty and iTerm2 in iTerm2/WezTerm; explicit `kitty`, `sixel` or `iterm2` is honoured; `off` shows captions only. [config]
 - [ ] Without a pixel size, inside tmux/screen, or inside a run pane, only the caption is shown; images are hidden while a popup/toast is open and a sixel/iTerm2 image asks for a full redraw when it changes. [config, test: tests/evidence_images.rs]
 - [ ] A wrapped caption pushes the image down rather than covering it, and an image ready under a popup waits for it to close. [test: tests/evidence_images.rs]
@@ -203,7 +204,7 @@ Sources are marked:
 - [ ] Parameters reach the steps as environment variables; `RUN_TMP` is a fresh scratch folder deleted at the end; step lines are shown and run exactly as written. [config, test: tests/chain_run.rs]
 - [ ] `needs: finding`, `problem`, `page` or `any` blocks the chain with a message when that selection is absent; its palette row is greyed out and its hotkey says why. [config, test: tests/keys_ui.rs]
 - [ ] `ephemeral: true` hides the run when it ends, keeps no history, and returns focus to where it was. [config, test: tests/chains_ui.rs, tests/keys_ui.rs]
-- [ ] `display: pane|takeover` chooses where a run opens; `takeover: emulated|raw` chooses how. [config]
+- [ ] `display: pane|takeover` chooses where a run opens (default `pane`); `takeover: emulated|raw` chooses how (default `emulated`). [config]
 - [ ] A chain's `notify: true|false` overrides the global notification rule. [config]
 - [ ] A chain with parameters opens a form first; one with none runs at once. [config, test: tests/chains_ui.rs]
 - [ ] A failing one-step chain is marked with its code alone. [test: tests/chains_ui.rs]
@@ -259,7 +260,7 @@ Sources are marked:
 - [ ] Key notation is shared by `keys:` and a chain's `key:`: single characters are case-sensitive; named keys are `enter`, `esc`, `tab`, `shift-tab`, `space`, `backspace`, `up`, `down`, `left`, `right`, `home`, `end`, `pgup`, `pgdn`, `f1`–`f12`; modifiers join with `-`. [config]
 - [ ] `ctrl-` punctuation matches what crossterm reports; a key is written back in the same notation; a one-byte key is a character or a ctrl key. [test: tests/keys_notation.rs, tests/key_bindings.rs]
 - [ ] The default keys are exactly the table in `docs/config.md`: palette `/` `ctrl-p`; quit `q` `ctrl-c`; help `?`; focus `tab` `shift-tab`; views `1`–`4`; validate `v`; lists `j`/`k`/`down`/`up`, `g`/`G`, `enter`/`esc`, `y`/`Y`; edit `e`; findings `n`/`s`/`d`; check `c`; pages `n`/`d`; scope `n`/`d`; evidence `a`/`P`; runs `r`/`x`/`f`; run keys `ctrl-g`/`ctrl-t`. [config, test: tests/key_bindings.rs]
-- [ ] `keys:` rebinds an action to one key, a list, or `null` to unbind; a rebound action answers only on its new key. [config, test: tests/key_bindings.rs]
+- [ ] `keys:` rebinds an action to one key, a list, or `null` to unbind; a rebound action answers only on its new key. Keys inside the palette, forms and pickers cannot be changed. [config, test: tests/key_bindings.rs]
 - [ ] A chain hotkey works in every panel; it may use a run key because runs take those only while they have the keys; the first of two chains on a key keeps it, and rebinding an action frees its old key for a chain. [test: tests/key_bindings.rs]
 - [ ] A chain hotkey on a panel key is dropped with the chain kept; an action rebound onto a taken key keeps its default; a swap is judged as a whole; panel keys clash only within a panel they share. [test: tests/key_bindings.rs]
 - [ ] Actions that do not work yet still hold their keys; `toggle_takeover` must be a single byte for raw takeover. [config, test: tests/key_bindings.rs]
@@ -273,7 +274,7 @@ Sources are marked:
 
 ## 13. Themes
 
-- [ ] `theme:` is `charm` (default), `terminal`, `light`, or a mapping with `base`, `colors`, `severity` and `severity_scale`; a theme file `themes/<name>.yaml` can be selected by name. [config]
+- [ ] `theme:` is `charm` (default, for dark true-colour terminals), `terminal` (the terminal's own colours), `light` (light backgrounds), or a mapping with `base`, `colors`, `severity` and `severity_scale`; a theme file `themes/<name>.yaml` can be selected by name. A mapping's `base` defaults to `charm`. [config]
 - [ ] Built-in names are reserved: a theme file named like a built-in is ignored with a toast. [config, test: tests/theme_rules.rs]
 - [ ] A theme file may base itself on another theme file; unknown names, cycles and unreadable files fall back with an error. [config, test: tests/theme_rules.rs]
 - [ ] The built-in themes have the documented colours, and the terminal theme uses the terminal's own colours: severities red, orange (256-colour 208), yellow, blue and grey; critical and high are bold; the selected row is reverse video. [config, test: tests/theme_rules.rs]
