@@ -548,3 +548,13 @@ func containsInt(list []int, n int) bool {
 	}
 	return false
 }
+
+// Empty is a report with nothing in it, for tests and before a report is
+// loaded.
+func Empty(root string) *ReportView {
+	return &ReportView{
+		Root:       root,
+		Severities: append([]string(nil), DefaultSeverities...),
+		Sections:   defaultSections(),
+	}
+}

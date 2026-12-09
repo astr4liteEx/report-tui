@@ -1,14 +1,14 @@
+// Drawing: the header, the view's left panels, the right preview (or run
+// pane), the footer hints and the full-width preview.
 package ui
 
 import (
 	"fmt"
 	"strings"
 
-	tea "charm.land/bubbletea/v2"
+	"github.com/astr4liteEx/chainkit/tui"
 	"github.com/charmbracelet/x/ansi"
 )
-
-const leftWidth = 22
 
 // View draws the terminal-host screen. During a raw takeover Bubble Tea's own
 // output is dropped by the terminal gate, so there is nothing to draw.
@@ -21,106 +21,389 @@ func (a *App) View() string {
 			return a.takeoverView(e)
 		}
 	}
-	if e := a.Runs.Selected(); e != nil && e.Expanded {
-		return a.transcriptView(e)
+	if a.expanded {
+		if a.focus == tui.PanelRuns {
+			if e := a.Runs.Selected(); e != nil && e.Expanded {
+				return a.transcriptView(e)
+			}
+		}
+		return a.fullPreviewView()
 	}
 	return a.homeView()
 }
 
-func (a *App) homeView() string {
-	h := max(1, a.Height)
-	w := max(20, a.Width)
+// bodyHeight is the rows between the header and footer.
+func (a *App) bodyHeight() int {
+	extra := 0
+	if a.Report != nil && a.Report.Banner() != "" {
+		extra++
+	}
+	if a.toast != "" {
+		extra++
+	}
+	return max(3, a.Height-1-extra-1)
+}
+
+func (a *App) headerLines(width int) []string {
+	keys := func(action tui.Action) string {
+		if ks := a.Bindings.Keys(action); len(ks) > 0 {
+			return ks[0].String()
+		}
+		return ""
+	}
 	var b strings.Builder
-	header := fmt.Sprintf("rpt-tui  Runs  %d live", a.LiveCount())
-	b.WriteString(a.Theme.Bold(cut(header, w)))
-	b.WriteByte('\n')
-	bodyH := max(3, h-2)
-	left := a.runsLines(bodyH-2, leftWidth-4)
-	if left == "" {
-		left = "No runs yet."
+	b.WriteString(a.Theme.Badge(a.Theme.Colour(tui.TokenAccent)).Render(" rpt-tui "))
+	b.WriteString("  ")
+	for _, v := range allViews {
+		key := ""
+		switch v {
+		case ViewFindings:
+			key = keys(tui.ActionViewFindings)
+		case ViewPages:
+			key = keys(tui.ActionViewPages)
+		case ViewScope:
+			key = keys(tui.ActionViewScope)
+		case ViewEvidence:
+			key = keys(tui.ActionViewEvidence)
+		}
+		label := strings.TrimSpace(key + " " + v.name())
+		if v == a.current {
+			b.WriteString(a.Theme.Accent(a.Theme.Bold(label)))
+		} else {
+			b.WriteString(a.Theme.Muted(label))
+		}
+		b.WriteString("  ")
 	}
-	rightW := max(12, w-leftWidth)
-	leftBlock := box("Runs", left, leftWidth, bodyH)
-	rightBlock := box(a.titleOf(a.Runs.Selected()), a.previewLines(a.Runs.Selected(), bodyH-2, rightW-4), rightW, bodyH)
-	ll := strings.Split(leftBlock, "\n")
-	rr := strings.Split(rightBlock, "\n")
+	if a.Report != nil {
+		errors, warnings := 0, 0
+		for _, p := range a.Report.Problems {
+			if p.IsError() {
+				errors++
+			} else {
+				warnings++
+			}
+		}
+		b.WriteString(a.Theme.Paint(tui.TokenText, fmt.Sprintf(" %d findings  ", len(a.Report.Findings))))
+		errorText := fmt.Sprintf("%d %s  ", errors, plural(errors, "error"))
+		if errors > 0 {
+			b.WriteString(a.Theme.Error(errorText))
+		} else {
+			b.WriteString(a.Theme.Muted(errorText))
+		}
+		warningText := fmt.Sprintf("%d %s", warnings, plural(warnings, "warning"))
+		if warnings > 0 {
+			b.WriteString(a.Theme.Style(tui.TokenWarn).Render(warningText))
+		} else {
+			b.WriteString(a.Theme.Muted(warningText))
+		}
+		b.WriteString(a.Theme.Muted("   " + a.Root))
+	}
+	out := []string{cut(b.String(), width)}
+	if a.Report != nil && a.Report.Banner() != "" {
+		out = append(out, cut(a.Theme.Style(tui.TokenWarn).Render(" ▲ "+a.Report.Banner()), width))
+	}
+	if a.toast != "" {
+		out = append(out, cut(a.Theme.Error(" ⚠ "+a.toast), width))
+	}
+	return out
+}
+
+func plural(n int, word string) string {
+	if n == 1 {
+		return word
+	}
+	return word + "s"
+}
+
+func (a *App) homeView() string {
+	w := max(20, a.Width)
+	header := a.headerLines(w)
+	bodyH := a.bodyHeight()
+	leftW := a.leftWidth()
+	if w < 50 {
+		leftW = max(12, w/3)
+	}
+	rightW := max(14, w-leftW)
+
+	var left []string
+	var right []string
+	runsH := max(5, min(len(a.Runs.Entries)+2, 8))
+	if len(a.Runs.Entries) == 0 {
+		runsH = 5
+	}
+	switch a.current {
+	case ViewFindings, ViewPages:
+		probH := max(3, min(len(a.Report.Problems)+2, 7))
+		mainH := bodyH - probH - runsH
+		if mainH < 3 {
+			mainH = 3
+			probH = max(3, bodyH-mainH-runsH)
+		}
+		var main string
+		if a.current == ViewPages {
+			main = a.panel("Pages", a.focus == tui.PanelPages, leftW, mainH, a.pageRows(mainH-2, leftW-4))
+		} else {
+			main = a.panel(a.findingsTitle(), a.focus == tui.PanelFindings, leftW, mainH, a.findingRows(mainH-2, leftW-4))
+		}
+		left = append(left, strings.Split(main, "\n")...)
+		left = append(left, strings.Split(a.panel("Problems", a.focus == tui.PanelProblems, leftW, probH, a.problemRows(probH-2, leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel("Runs", a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
+	default:
+		mainH := max(3, bodyH-runsH)
+		var main string
+		if a.current == ViewScope {
+			main = a.panel("Scope", a.focus == tui.PanelScope, leftW, mainH, a.scopeRows(mainH-2, leftW-4))
+		} else {
+			main = a.panel("Evidence", a.focus == tui.PanelEvidence, leftW, mainH, a.evidenceRows(mainH-2, leftW-4))
+		}
+		left = append(left, strings.Split(main, "\n")...)
+		left = append(left, strings.Split(a.panel("Runs", a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
+	}
+
+	if a.focus == tui.PanelRuns {
+		right = strings.Split(a.runPanel(rightW, bodyH), "\n")
+	} else {
+		right = strings.Split(a.previewPanel(rightW, bodyH, false), "\n")
+	}
+	var b strings.Builder
+	for _, line := range header {
+		b.WriteString(line + "\n")
+	}
 	for i := 0; i < bodyH; i++ {
-		var l, r string
-		if i < len(ll) {
-			l = ll[i]
+		l, r := "", ""
+		if i < len(left) {
+			l = left[i]
 		}
-		if i < len(rr) {
-			r = rr[i]
+		if i < len(right) {
+			r = right[i]
 		}
-		b.WriteString(pad(l, leftWidth))
-		b.WriteString(r)
-		b.WriteByte('\n')
+		b.WriteString(pad(l, leftW))
+		b.WriteString(cut(r, rightW))
+		b.WriteString("\n")
 	}
-	status := a.statusLine()
-	b.WriteString(cut(status, w))
+	b.WriteString(a.footerLine(w))
 	return strings.TrimSuffix(b.String(), "\n")
 }
 
-func (a *App) statusLine() string {
-	if p := a.ConfirmPrompt(); p != "" {
-		return a.Theme.Error(p)
+func (a *App) fullPreviewView() string {
+	w := max(20, a.Width)
+	header := a.headerLines(w)
+	bodyH := a.bodyHeight()
+	panel := a.previewPanel(w, bodyH, true)
+	var b strings.Builder
+	for _, line := range header {
+		b.WriteString(line + "\n")
 	}
-	switch {
-	case a.Runs.TakeoverID != 0:
-		return a.Theme.Muted("ctrl-t pane · ctrl-g leave · x kill")
-	case a.Runs.KeyTarget() != nil:
-		return a.Theme.Muted("run has the keys · ctrl-g leave · ctrl-t takeover")
-	default:
-		return a.Theme.Muted("enter open · f takeover · x kill/delete · q quit")
-	}
+	b.WriteString(panel + "\n")
+	b.WriteString(a.footerLine(w))
+	return strings.TrimSuffix(b.String(), "\n")
 }
 
-func (a *App) titleOf(e *Entry) string {
-	if e == nil {
-		return "No run"
-	}
-	return e.Label
-}
-
-func (a *App) runsLines(height, width int) string {
-	items := a.Runs.List.Items()
-	if len(items) == 0 {
-		return ""
-	}
-	cursor := a.Runs.List.Cursor()
-	start := max(0, cursor-height+1)
-	var out []string
-	for i := start; i < len(items) && len(out) < height; i++ {
-		item := items[i]
-		e, _ := item.Data.(*Entry)
-		mark := "    "
-		if e != nil {
-			mark = MarkOf(e).Text
+// previewPanel draws the right side, scrolled when expanded.
+func (a *App) previewPanel(width, height int, full bool) string {
+	p := a.preview()
+	title := p.title
+	inner := height - 2
+	start := 0
+	if full {
+		if a.scroll > len(p.lines)-inner {
+			a.scroll = max(0, len(p.lines)-inner)
 		}
-		line := mark + " " + item.Meta + " " + item.Title
-		line = cut(line, width)
-		if i == cursor {
-			line = a.Theme.Selected().Render(line)
+		if a.scroll < 0 {
+			a.scroll = 0
+		}
+		start = a.scroll
+	}
+	var lines []string
+	for i := start; i < len(p.lines) && len(lines) < inner; i++ {
+		lines = append(lines, p.lines[i])
+	}
+	if len(lines) == 0 && len(p.lines) == 0 {
+		lines = append(lines, a.Theme.Muted("Nothing selected."))
+	}
+	return a.panel(title, full || a.focus != tui.PanelRuns, width, height, lines)
+}
+
+func (a *App) runPanel(width, height int) string {
+	e := a.Runs.Selected()
+	if e == nil || e.Run == nil {
+		return a.panel("Run", a.focus == tui.PanelRuns, width, height, []string{a.Theme.Muted("No run selected.")})
+	}
+	raw := strings.Split(strings.TrimRight(e.Run.Render(), "\n"), "\n")
+	var lines []string
+	for _, line := range raw {
+		lines = append(lines, line)
+	}
+	title := e.Label + "  " + MarkOf(e).Text
+	return a.panel(title, a.focus == tui.PanelRuns, width, height, lines)
+}
+
+func (a *App) footerLine(width int) string {
+	if p := a.ConfirmPrompt(); p != "" {
+		return cut(a.Theme.Error(p), width)
+	}
+	if a.Runs.KeyTarget() != nil {
+		return cut(a.Theme.Muted("keys go to the run · ctrl-g leave · ctrl-t takeover"), width)
+	}
+	if a.expanded {
+		if a.focus == tui.PanelRuns {
+			return cut(a.Theme.Muted("j/k scroll · esc back · q quit"), width)
+		}
+		return cut(a.Theme.Muted("j/k scroll · esc back · q quit"), width)
+	}
+	var hints []string
+	switch a.focus {
+	case tui.PanelFindings, tui.PanelPages, tui.PanelProblems, tui.PanelScope, tui.PanelEvidence:
+		hints = []string{"enter open", "j/k move", "tab focus", "q quit"}
+		if a.focus != tui.PanelPages {
+			hints = append(hints[:1], append([]string{"v validate"}, hints[1:]...)...)
+		}
+	case tui.PanelRuns:
+		if e := a.Runs.Selected(); e == nil || e.IsLive() {
+			hints = []string{"enter keys", "f takeover", "x kill", "tab focus", "q quit"}
+		} else {
+			hints = []string{"enter open", "x delete", "tab focus", "q quit"}
+		}
+	}
+	return cut(a.Theme.Muted(" "+strings.Join(hints, " · ")), width)
+}
+
+// panel draws a rounded panel with a title and already-styled content.
+func (a *App) panel(title string, focused bool, w, h int, lines []string) string {
+	w = max(4, w)
+	h = max(3, h)
+	inner := w - 2
+	contentW := max(1, inner-2)
+	border := a.Theme.Style(tui.TokenBorder)
+	if focused {
+		border = a.Theme.Style(tui.TokenBorderFocus)
+	}
+	titleStyle := a.Theme.Muted
+	if focused {
+		titleStyle = func(s string) string { return a.Theme.Accent(a.Theme.Bold(s)) }
+	}
+	title = termCut(title, max(inner-4, 1))
+	top := "╭─ " + titleStyle(title) + " "
+	if termWidth("╭─ "+title+" ") < w-1 {
+		top += strings.Repeat("─", w-1-termWidth("╭─ "+title+" "))
+	}
+	top = termCut(top, w-1) + "╮"
+	bottom := "╰" + strings.Repeat("─", max(inner, 0)) + "╯"
+	var b strings.Builder
+	b.WriteString(border.Render(top))
+	b.WriteByte('\n')
+	for i := 0; i < h-2; i++ {
+		line := ""
+		if i < len(lines) {
+			line = lines[i]
+		}
+		line = termCut(line, contentW)
+		b.WriteString(border.Render("│"))
+		b.WriteByte(' ')
+		b.WriteString(pad(line, contentW))
+		b.WriteByte(' ')
+		b.WriteString(border.Render("│"))
+		if i < h-3 {
+			b.WriteByte('\n')
+		}
+	}
+	if h > 2 {
+		b.WriteByte('\n')
+	}
+	b.WriteString(border.Render(bottom))
+	return b.String()
+}
+
+// listWindow returns the first row to draw and how many rows fit.
+func listWindow(cursor, n, height int) (start, count int) {
+	if height <= 0 {
+		return 0, 0
+	}
+	start = 0
+	if cursor >= height {
+		start = cursor - height + 1
+	}
+	if start > max(0, n-height) {
+		start = max(0, n-height)
+	}
+	return start, min(height, n-start)
+}
+
+// selectedRow paints one highlighted row with the panel's selection mark.
+func (a *App) selectedRow(text string, width int) string {
+	text = termCut("▌"+text, width)
+	if width > 0 && ansi.StringWidth(text) < width {
+		text += strings.Repeat(" ", width-ansi.StringWidth(text))
+	}
+	return a.Theme.Selected().Render(text)
+}
+
+func (a *App) findingsTitle() string {
+	title := "Findings"
+	for _, c := range a.Report.SeverityCounts() {
+		title += fmt.Sprintf("  %d %s", c.Count, c.Severity)
+	}
+	return title
+}
+
+func (a *App) findingRows(height, width int) []string {
+	if len(a.Report.Findings) == 0 {
+		return []string{a.Theme.Muted("No findings yet.")}
+	}
+	start, count := listWindow(a.findingsSel, len(a.Report.Findings), height)
+	var out []string
+	for i := start; i < start+count; i++ {
+		f := &a.Report.Findings[i]
+		line := a.Theme.Muted(f.ID+" ") + a.severityText(string(f.Severity)) + " " + a.Theme.Paint(tui.TokenText, f.Title)
+		if i == a.findingsSel {
+			line = a.selectedRow(line, width)
 		}
 		out = append(out, line)
 	}
-	return strings.Join(out, "\n")
+	return out
 }
 
-func (a *App) previewLines(e *Entry, height, width int) string {
-	if e == nil || e.Run == nil {
-		return "No run selected."
+func (a *App) problemRows(height, width int) []string {
+	if len(a.Report.Problems) == 0 {
+		return []string{a.Theme.Paint(tui.TokenOK, "No problems.")}
 	}
-	raw := e.Run.Render()
-	lines := strings.Split(strings.TrimRight(raw, "\n"), "\n")
+	start, count := listWindow(a.problemsSel, len(a.Report.Problems), height)
 	var out []string
-	for i := 0; i < len(lines) && len(out) < height; i++ {
-		out = append(out, cut(lines[i], width))
+	for i := start; i < start+count; i++ {
+		p := &a.Report.Problems[i]
+		mark := a.Theme.Error("✘ error")
+		if !p.IsError() {
+			mark = a.Theme.Style(tui.TokenWarn).Render("▲ warning")
+		}
+		loc := problemLocation(*p)
+		room := max(1, width-termWidth(mark)-termWidth(loc)-5)
+		msg := termCut(p.Rule+": "+p.Message, room)
+		line := mark + " " + a.Theme.Paint(tui.TokenText, msg) + "  " + a.Theme.Muted(loc)
+		if i == a.problemsSel {
+			line = a.selectedRow(line, width)
+		}
+		out = append(out, line)
 	}
-	for len(out) < height {
-		out = append(out, "")
+	return out
+}
+
+func (a *App) runRows(height, width int) []string {
+	items := a.Runs.List.Items()
+	if len(items) == 0 {
+		return []string{a.Theme.Muted("No runs yet.")}
 	}
-	return strings.Join(out, "\n")
+	cursor := a.Runs.List.Cursor()
+	start, count := listWindow(cursor, len(items), height)
+	var out []string
+	for i := start; i < start+count; i++ {
+		item := items[i]
+		line := item.State + " " + item.Meta + " " + item.Title
+		if i == cursor {
+			line = a.selectedRow(line, width)
+		}
+		out = append(out, line)
+	}
+	return out
 }
 
 func (a *App) takeoverView(e *Entry) string {
@@ -145,18 +428,18 @@ func (a *App) transcriptView(e *Entry) string {
 	w := max(1, a.Width)
 	lines := a.transcriptLines(e)
 	view := max(1, h-1)
-	if e.Scroll > len(lines)-view {
-		e.Scroll = max(0, len(lines)-view)
+	if a.scroll > len(lines)-view {
+		a.scroll = max(0, len(lines)-view)
 	}
-	if e.Scroll < 0 {
-		e.Scroll = 0
+	if a.scroll < 0 {
+		a.scroll = 0
 	}
 	var b strings.Builder
 	b.WriteString(a.Theme.Bold(cut("transcript · "+e.Label+" · esc back", w)))
 	b.WriteByte('\n')
-	for i := e.Scroll; i < len(lines) && i < e.Scroll+view; i++ {
+	for i := a.scroll; i < len(lines) && i < a.scroll+view; i++ {
 		b.WriteString(cut(lines[i], w))
-		if i < e.Scroll+view-1 && i < len(lines)-1 {
+		if i < a.scroll+view-1 && i < len(lines)-1 {
 			b.WriteByte('\n')
 		}
 	}
@@ -174,37 +457,29 @@ func (a *App) transcriptLines(e *Entry) []string {
 	return strings.Split(text, "\n")
 }
 
-// HandleExpandedKey scrolls a full transcript. It reports whether the key was
-// used.
-func (a *App) handleExpandedKey(msg tea.KeyPressMsg) bool {
-	e := a.Runs.Selected()
-	if e == nil || !e.Expanded {
-		return false
+func cut(s string, w int) string {
+	if w <= 0 {
+		return ""
 	}
-	k := tea.Key(msg)
-	view := max(1, a.Height-2)
-	lines := a.transcriptLines(e)
-	switch {
-	case k.Code == tea.KeyEsc:
-		e.Expanded = false
-	case k.Code == tea.KeyUp || k.Text == "k":
-		if e.Scroll > 0 {
-			e.Scroll--
-		}
-	case k.Code == tea.KeyDown || k.Text == "j":
-		if e.Scroll < len(lines)-view {
-			e.Scroll++
-		}
-	case k.Text == "g":
-		e.Scroll = 0
-	case k.Text == "G":
-		e.Scroll = max(0, len(lines)-view)
-	default:
-		return false
-	}
-	return true
+	return ansi.Truncate(s, w, "…")
 }
 
+func pad(s string, w int) string {
+	if width := ansi.StringWidth(s); width < w {
+		return s + strings.Repeat(" ", w-width)
+	}
+	return s
+}
+
+func termWidth(s string) int { return ansi.StringWidth(s) }
+func termCut(s string, w int) string {
+	if w <= 0 {
+		return ""
+	}
+	return ansi.Truncate(s, w, "…")
+}
+
+// Legacy helpers kept for the run-only tests' layout.
 func box(title, content string, w, h int) string {
 	w = max(4, w)
 	h = max(3, h)
@@ -238,16 +513,4 @@ func box(title, content string, w, h int) string {
 	return b.String()
 }
 
-func cut(s string, w int) string {
-	if w <= 0 {
-		return ""
-	}
-	return ansi.Truncate(s, w, "…")
-}
-
-func pad(s string, w int) string {
-	if width := ansi.StringWidth(s); width < w {
-		return s + strings.Repeat(" ", w-width)
-	}
-	return s
-}
+// portText/protoText read a scope row's optional parts.

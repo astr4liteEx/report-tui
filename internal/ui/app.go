@@ -7,22 +7,15 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/rpt-tui/internal/report"
 	"github.com/astr4liteEx/rpt-tui/internal/run"
 	"github.com/astr4liteEx/rpt-tui/internal/terminal"
 )
-
-// SelectionVars are the variables rpt-tui sets for a run from its own views.
-// A run never inherits a stale one from rpt-tui's environment.
-var SelectionVars = []string{
-	"RPT_FINDING_ID", "RPT_FINDING_FILE", "RPT_FINDING_LINE", "RPT_FINDING_REV",
-	"RPT_PROBLEM_FILE", "RPT_PROBLEM_LINE", "RPT_PROBLEM_RULE",
-	"RPT_PAGE_ID", "RPT_PAGE_FILE", "RPT_PAGE_LINE", "RPT_PAGE_REV",
-	"RPT_SCOPE_ID", "RPT_SCOPE_REV", "RPT_EVIDENCE_FILE",
-}
 
 type confirmKind uint8
 
@@ -46,14 +39,36 @@ type App struct {
 	Bindings *tui.Bindings
 	Terminal *terminal.Terminal
 
+	Report *report.ReportView
+	Client *report.Client
+
 	Runs   *Runs
 	Width  int
 	Height int
 	Pane   run.Size
 
+	current ViewID
+	focus   tui.Panel
+	// Each view remembers its focused panel.
+	viewFocus [4]tui.Panel
+	// The highlighted row of whichever of Findings and Problems was used last.
+	lastList tui.Panel
+	// Findings, Problems, Pages, Scope rows and Evidence files each keep
+	// their own position.
+	findingsSel  int
+	problemsSel  int
+	pagesSel     int
+	scopeSel     int
+	evidenceSel  int
+	pagesUsed    bool
+	scopeUsed    bool
+	evidenceUsed bool
+	expanded     bool
+	scroll       int
+	toast        string
+
 	confirm    confirmState
 	shouldQuit bool
-	lastView   string
 }
 
 // New starts an empty app for the report at root. A missing root means the
@@ -62,13 +77,50 @@ func New(root string) *App {
 	if root == "" {
 		root, _ = os.Getwd()
 	}
+	a := newApp(root, report.Empty(root), nil)
+	// With no report to look at, keys start in Runs, as they always have for
+	// the terminal-host tests.
+	a.focus = tui.PanelRuns
+	a.viewFocus[int(ViewFindings)] = tui.PanelRuns
+	return a
+}
+
+// NewWithReport starts an app on a loaded report.
+func NewWithReport(root string, view *report.ReportView, client *report.Client) *App {
+	if root == "" {
+		root, _ = os.Getwd()
+	}
+	if view == nil {
+		if client != nil {
+			view = report.Load(root, client.Snapshot())
+		} else {
+			view = report.Empty(root)
+		}
+	}
+	a := newApp(root, view, client)
+	a.focus = tui.PanelFindings
+	a.viewFocus[int(ViewFindings)] = tui.PanelFindings
+	if len(view.Errors) > 0 {
+		a.toast = strings.Join(view.Errors, "; ")
+	}
+	return a
+}
+
+func newApp(root string, view *report.ReportView, client *report.Client) *App {
 	theme, _ := tui.ThemeByName("", "", tui.ProfileFromEnv(os.Getenv))
 	a := &App{
 		Root:     root,
+		Report:   view,
+		Client:   client,
 		Theme:    theme,
 		Bindings: tui.NewBindings(tui.RptTUICatalog(), nil, nil),
 		Runs:     NewRuns(),
 		Width:    80, Height: 24,
+		current:  ViewFindings,
+		lastList: tui.PanelFindings,
+	}
+	for _, v := range allViews {
+		a.viewFocus[int(v)] = v.panels()[0]
 	}
 	a.Pane = a.paneFor(a.Width, a.Height)
 	a.Runs.Pane = a.Pane
@@ -77,8 +129,19 @@ func New(root string) *App {
 }
 
 func (a *App) paneFor(w, h int) run.Size {
-	return run.Size{Rows: max(5, h-4), Cols: max(20, w-26)}
+	return run.Size{Rows: max(5, h-4), Cols: max(20, w-a.leftWidthFor(w)-4)}
 }
+
+// leftWidthFor is the left column's width: about two fifths, as the Rust
+// screen has it, wider on large terminals and narrower when space is tight.
+func (a *App) leftWidthFor(w int) int {
+	if w < 50 {
+		return max(12, w/3)
+	}
+	return max(24, min(60, w*42/100))
+}
+
+func (a *App) leftWidth() int { return a.leftWidthFor(a.Width) }
 
 // AttachTerminal lets the app hand the real terminal to a raw run.
 func (a *App) AttachTerminal(t *terminal.Terminal) {
@@ -141,9 +204,13 @@ func (a *App) launch(label string, argv []string, display Display, scratch *run.
 	}
 	launch := run.NewLaunch(argv, a.Root)
 	launch.Colors = run.DefaultColors()
-	launch.Unset = append(launch.Unset, SelectionVars...)
+	launch.Unset = append(launch.Unset, report.SelectionVars...)
 	launch.Unset = append(launch.Unset, a.Unset...)
 	launch.Env = append(launch.Env, "RPT_REPORT_DIR="+a.Root)
+	if a.Client != nil {
+		launch.Env = append(launch.Env, "PATH="+a.Client.Path)
+	}
+	launch.Env = append(launch.Env, a.SelectionEnv()...)
 	launch.Env = append(launch.Env, a.Env...)
 	if scratch != nil {
 		launch.Env = append(launch.Env, "RUN_TMP="+scratch.RunTmp())
@@ -165,6 +232,9 @@ func (a *App) launch(label string, argv []string, display Display, scratch *run.
 	a.Runs.Sync()
 	a.Runs.SelectID(e.ID)
 	a.Runs.Keys = true
+	a.focus = tui.PanelRuns
+	a.viewFocus[int(a.current)] = tui.PanelRuns
+	a.expanded = false
 	a.Runs.signalDirty()
 	if display.Takeover {
 		a.EnterTakeover(e)
@@ -216,6 +286,9 @@ func (a *App) Tick() bool {
 	for _, id := range ended {
 		a.finish(id, false)
 	}
+	if len(ended) > 0 && a.Client != nil {
+		a.refresh()
+	}
 	if a.Runs.Keys && a.Runs.SelectedLive() == nil && a.Runs.TakeoverID == 0 {
 		a.Runs.Keys = false
 		changed = true
@@ -257,23 +330,11 @@ func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
 	if a.confirm.kind != confirmNone {
 		return a.confirmKey(msg)
 	}
-	if a.handleExpandedKey(msg) {
-		return true
-	}
-	key := tui.KeyFrom(msg)
-	k := tea.Key(msg)
-	if k.Code == tea.KeyEsc {
-		if e := a.Runs.Selected(); e != nil && e.Expanded {
-			e.Expanded = false
-			return true
-		}
-		if a.Runs.Keys {
-			a.LeaveRun()
-			return true
-		}
+	if a.toast != "" {
+		a.toast = ""
 	}
 	if target := a.Runs.KeyTarget(); target != nil {
-		if action, ok := a.Bindings.RunAction(key); ok {
+		if action, ok := a.Bindings.RunAction(tui.KeyFrom(msg)); ok {
 			switch action {
 			case tui.ActionLeaveRun:
 				a.LeaveRun()
@@ -287,12 +348,16 @@ func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
 		target.Run.SendKey(msg)
 		return true
 	}
-	action, ok := a.Bindings.ActionMsg(msg, tui.PanelRuns)
+	action, ok := a.Bindings.ActionMsg(msg, a.focus)
 	if !ok {
-		// Global actions (quit) still work while Runs is focused; the shared
-		// bindings already include these, so nothing else is needed here.
 		return false
 	}
+	a.act(action)
+	return true
+}
+
+// act performs one bound action.
+func (a *App) act(action tui.Action) {
 	switch action {
 	case tui.ActionQuit:
 		if a.AnyLive() {
@@ -300,32 +365,48 @@ func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
 		} else {
 			a.shouldQuit = true
 		}
+	case tui.ActionViewFindings:
+		a.setView(ViewFindings)
+	case tui.ActionViewPages:
+		a.setView(ViewPages)
+	case tui.ActionViewScope:
+		a.setView(ViewScope)
+	case tui.ActionViewEvidence:
+		a.setView(ViewEvidence)
+	case tui.ActionFocusNext:
+		a.focusStep(1)
+	case tui.ActionFocusPrev:
+		a.focusStep(-1)
+	case tui.ActionValidate:
+		a.validate()
 	case tui.ActionDown:
-		a.Runs.List.Move(1)
-		a.resetExpanded()
+		a.move(1)
 	case tui.ActionUp:
-		a.Runs.List.Move(-1)
-		a.resetExpanded()
+		a.move(-1)
 	case tui.ActionTop:
-		a.Runs.List.Top()
-		a.resetExpanded()
+		a.moveTo(0)
 	case tui.ActionBottom:
-		a.Runs.List.Bottom()
-		a.resetExpanded()
+		a.moveTo(1 << 30)
 	case tui.ActionOpen:
-		return a.openSelected()
+		a.open()
+	case tui.ActionBack:
+		a.back()
 	case tui.ActionTakeover:
-		if e := a.Runs.SelectedLive(); e != nil {
+		if e := a.Runs.SelectedLive(); e != nil && a.focus == tui.PanelRuns {
 			a.EnterTakeover(e)
-			return true
 		}
 	case tui.ActionKillOrDelete:
-		a.killOrDelete()
+		if a.focus == tui.PanelRuns {
+			a.killOrDelete()
+		}
 	case tui.ActionRerun:
-		// Re-running is step 10.5 (history). Report why rather than swallow it.
-		return false
+		// Re-running arrives with history in step 10.5.
+	case tui.ActionEdit, tui.ActionCheck, tui.ActionCopy, tui.ActionCopyRef,
+		tui.ActionNewFinding, tui.ActionSetSeverity, tui.ActionRemoveFinding,
+		tui.ActionNewPage, tui.ActionRemovePage, tui.ActionAddScope,
+		tui.ActionRemoveScope, tui.ActionAddEvidence, tui.ActionPruneEvidence:
+		// Write actions, the editor, copying and checkers are later steps.
 	}
-	return true
 }
 
 func (a *App) resetExpanded() {
@@ -333,6 +414,8 @@ func (a *App) resetExpanded() {
 		e.Expanded = false
 		e.Scroll = 0
 	}
+	a.expanded = false
+	a.scroll = 0
 }
 
 func (a *App) confirmKey(msg tea.KeyPressMsg) bool {
@@ -381,10 +464,13 @@ func (a *App) openSelected() bool {
 	}
 	if e.IsLive() {
 		a.Runs.Keys = true
+		a.expanded = false
 		return true
 	}
 	e.Expanded = !e.Expanded
 	e.Scroll = 0
+	a.expanded = e.Expanded
+	a.scroll = 0
 	return true
 }
 
@@ -408,6 +494,7 @@ func (a *App) EnterTakeover(e *Entry) {
 	e.Run.Resize(a.takeoverSize(e.Style))
 	a.Runs.TakeoverID = e.ID
 	a.Runs.Keys = true
+	a.expanded = false
 	a.Runs.SelectID(e.ID)
 	if e.Style == Raw && a.Terminal != nil {
 		_ = a.Terminal.EnterRaw(e.Run, a.takeoverSize(e.Style))
