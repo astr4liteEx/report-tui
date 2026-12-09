@@ -7,7 +7,7 @@
      │   set-severity  Set the selected finding's severity (rpt finding set)  s               │     
      │   remove-finding  Remove the selected finding (rpt finding remove)  d                  │     
      │   new-page  Add a page (rpt page add)  n                                               │     
-     │   remove-page  Remove the selected page, and take it out of the page lists (rpt page … │     
+     │ remove-page: needs a page                                                              │     
      │   add-scope  Add a scope row (rpt scope add)  n                                        │     
      │ remove-scope: needs a scope row (in the Scope view)                                    │     
      │   add-evidence  Copy a file in as the selected finding's or page's evidence (rpt evid… │     

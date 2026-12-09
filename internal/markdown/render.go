@@ -260,34 +260,77 @@ func drawTable(rows [][]string, t *tui.Theme, width int) []Line {
 	if len(rows) == 0 {
 		return nil
 	}
-	var widths []int
+	cols := 0
+	for _, row := range rows {
+		cols = max(cols, len(row))
+	}
+	widths := make([]int, cols)
 	for _, row := range rows {
 		for i, cell := range row {
-			if i >= len(widths) {
-				widths = append(widths, 0)
-			}
 			widths[i] = max(widths[i], term.CellWidth(cell))
 		}
 	}
-	rowLine := func(row []string, header bool) string {
-		var cells []string
-		for i := range widths {
+	const separator = " │ "
+	if width > 0 {
+		// Fit the columns into the width, shrinking the widest first; each
+		// column keeps at least one cell.
+		room := max(cols, width-len(separator)*(cols-1))
+		for {
+			total := 0
+			for _, w := range widths {
+				total += w
+			}
+			if total <= room {
+				break
+			}
+			at := 0
+			for i, w := range widths {
+				if w > widths[at] {
+					at = i
+				}
+			}
+			if widths[at] <= 1 {
+				break
+			}
+			widths[at]--
+		}
+	}
+	rowLines := func(row []string, header bool) []string {
+		cells := make([][]string, cols)
+		height := 1
+		for i := 0; i < cols; i++ {
 			cell := ""
 			if i < len(row) {
 				cell = row[i]
 			}
-			if header {
-				cell = t.Bold(cell)
+			cells[i] = wrapCell(cell, widths[i])
+			height = max(height, len(cells[i]))
+		}
+		var out []string
+		for line := 0; line < height; line++ {
+			parts := make([]string, cols)
+			for i := 0; i < cols; i++ {
+				cell := ""
+				if line < len(cells[i]) {
+					cell = cells[i][line]
+				}
+				if header {
+					cell = t.Bold(cell)
+				}
+				parts[i] = padPlain(cell, widths[i])
 			}
-			cells = append(cells, padPlain(cell, widths[i]))
+			text := strings.Join(parts, separator)
+			if width > 0 {
+				text = ansi.Truncate(text, width, "…")
+			}
+			out = append(out, text)
 		}
-		line := strings.Join(cells, " │ ")
-		if width > 0 {
-			line = ansi.Truncate(line, width, "…")
-		}
-		return line
+		return out
 	}
-	out := []Line{{Text: rowLine(rows[0], true)}}
+	out := make([]Line, 0, len(rows))
+	for _, line := range rowLines(rows[0], true) {
+		out = append(out, Line{Text: line})
+	}
 	var rule []string
 	for _, w := range widths {
 		rule = append(rule, strings.Repeat("─", max(w, 1)))
@@ -298,9 +341,27 @@ func drawTable(rows [][]string, t *tui.Theme, width int) []Line {
 	}
 	out = append(out, Line{Text: ruleLine})
 	for _, row := range rows[1:] {
-		out = append(out, Line{Text: rowLine(row, false)})
+		for _, line := range rowLines(row, false) {
+			out = append(out, Line{Text: line})
+		}
 	}
 	return out
+}
+
+// wrapCell wraps one table cell at its column width, keeping every word.
+func wrapCell(cell string, width int) []string {
+	if width < 1 {
+		return []string{""}
+	}
+	if ansi.StringWidth(cell) <= width {
+		return []string{cell}
+	}
+	wrapped := ansi.Wrap(cell, width, " ")
+	parts := strings.Split(wrapped, "\n")
+	for i := range parts {
+		parts[i] = strings.TrimRight(parts[i], " ")
+	}
+	return parts
 }
 
 func padPlain(text string, width int) string {
@@ -421,12 +482,26 @@ func knownLanguage(lang string) bool {
 	return ok
 }
 
+// codeStyle is the block's base: text on the surface when the theme has one,
+// else text for known code and the accent colour for an unknown language, as
+// tui-markdown draws unknown code.
+func codeStyle(t *tui.Theme, known bool) lipgloss.Style {
+	surface := t.Colour(tui.TokenSurface)
+	if !surface.IsDefault() {
+		return t.Style(tui.TokenText).Background(lipgloss.Color(surface.String()))
+	}
+	if known {
+		return t.Style(tui.TokenText)
+	}
+	return t.Style(tui.TokenAccent)
+}
+
 func drawCode(code, info string, t *tui.Theme, width int) string {
 	lang := language(info)
-	base := t.Style(tui.TokenText)
 	if strings.TrimSpace(code) == "" {
 		return ""
 	}
+	base := codeStyle(t, knownLanguage(lang))
 	if !knownLanguage(lang) {
 		line := base.Render(code)
 		if width > 0 {
@@ -446,7 +521,7 @@ func drawCode(code, info string, t *tui.Theme, width int) string {
 }
 
 func codeTokens(code, lang string, t *tui.Theme) []run {
-	base := t.Style(tui.TokenText)
+	base := codeStyle(t, true)
 	if lang == "" {
 		return []run{{code, base}}
 	}

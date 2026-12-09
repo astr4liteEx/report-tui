@@ -93,11 +93,35 @@ func (a *App) rebind() {
 		}
 	}
 	a.Bindings = tui.NewBindings(tui.RptTUICatalog(), a.settings(), hotkeys)
-	// An included chain's broken hotkey is a message, not a key-guide fix.
-	for _, t := range a.Bindings.Troubles {
-		if t.Kind == tui.TroubleIncluded {
-			a.pushToast(t.String())
+	// A chain from chains.d that lost its hotkey is reported, never offered
+	// to the key guide: that only edits config.yaml.
+	included := map[string]string{}
+	for _, c := range a.Chains {
+		if c.Source != "" {
+			included[c.Name] = c.Source
 		}
+	}
+	for i := range a.Bindings.Troubles {
+		t := &a.Bindings.Troubles[i]
+		if file, ok := included[t.Chain]; ok {
+			reason := t.Reason()
+			t.Kind = tui.TroubleIncluded
+			t.File = file
+			t.Why = reason
+		}
+	}
+	// An included chain's broken hotkey is a message, not a key-guide fix.
+	seen := map[string]bool{}
+	for _, t := range a.Bindings.Troubles {
+		if t.Kind != tui.TroubleIncluded {
+			continue
+		}
+		msg := t.File + ": chain " + t.Chain + ": " + t.Why + " (loaded without its hotkey)"
+		if seen[msg] {
+			continue
+		}
+		seen[msg] = true
+		a.pushToast(msg)
 	}
 	a.applyToggle()
 }

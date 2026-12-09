@@ -74,11 +74,61 @@ func TestRenderKeepsFencesAndHighlightsKnownCode(t *testing.T) {
 }
 
 func TestRenderUnknownCodeStaysInTheCodeColour(t *testing.T) {
-	_, _ = tui.ThemeByName("terminal", "", tui.ProfileTrue)
-	lines := Render("```nosuchlang\n# not a comment here\n```", theme(t), 80)
+	th, _ := tui.ThemeByName("terminal", "", tui.ProfileTrue)
+	lines := Render("```nosuchlang\n# not a comment here\n```", &th, 80)
 	raw := lines[1].Text
 	if strings.Contains(raw, "\x1b[3m") {
 		t.Errorf("unknown language comment italicised: %q", raw)
+	}
+	if !strings.Contains(raw, th.Accent("# not a comment here")) {
+		t.Errorf("unknown code is not in the code colour: %q", raw)
+	}
+}
+
+func TestRenderWithoutColourKeepsCodePlainAndCommentsItalic(t *testing.T) {
+	th, _ := tui.ThemeByName("terminal", "", tui.ProfileNone)
+	lines := Render("```python\n# encode first\nname = \"quoted\"\n```", &th, 80)
+	comment, stringLine := lines[1].Text, lines[2].Text
+	if !strings.Contains(comment, "\x1b[3m") {
+		t.Errorf("a comment lost its italics: %q", comment)
+	}
+	if strings.Contains(comment, "\x1b[38") {
+		t.Errorf("a comment has a colour: %q", comment)
+	}
+	if strings.Contains(stringLine, "\x1b[38") {
+		t.Errorf("a string has a colour without colour support: %q", stringLine)
+	}
+	if got := text(lines); !strings.Contains(got, "name = \"quoted\"") ||
+		!strings.Contains(got, "```python") || !strings.Contains(got, "```\n") {
+		t.Errorf("fences or surrounding text changed:\n%s", got)
+	}
+}
+
+func TestRenderTableWrapsCellsInANarrowPreview(t *testing.T) {
+	lines := Render("| Name | Value |\n| --- | --- |\n| impact | account takeover with a long explanation that must fit |\n", theme(t), 24)
+	got := text(lines)
+	if !strings.Contains(got, "account") || !strings.Contains(got, "takeover") {
+		t.Fatalf("table text was lost:\n%s", got)
+	}
+	for _, l := range lines {
+		if w := ansi.StringWidth(strings.TrimSuffix(l.Text, "\x1b[0m")); w > 24 {
+			t.Errorf("line is %d cells: %q", w, l.Text)
+		}
+	}
+	dataRows := 0
+	afterRule := false
+	for _, l := range lines {
+		s := ansi.Strip(l.Text)
+		if strings.Contains(s, "┼") {
+			afterRule = true
+			continue
+		}
+		if afterRule && strings.TrimSpace(s) != "" {
+			dataRows++
+		}
+	}
+	if dataRows < 2 {
+		t.Fatalf("a narrow table did not wrap its cell:\n%s", got)
 	}
 }
 

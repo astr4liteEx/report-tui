@@ -3,6 +3,7 @@ package notify
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -105,6 +106,27 @@ func TestTheCommandIsToldAboutTheRun(t *testing.T) {
 	}
 	if env(ok(), 2)[1] != "RUN_STATUS=ok" {
 		t.Fatal("ok run status")
+	}
+}
+
+func TestDesktopNotificationsWrapForTmuxAndTheDocsSayWhy(t *testing.T) {
+	got := string(Desktop("hi", Terminal{Term: "tmux-256color", TMUX: true}))
+	if got != "\x1bPtmux;\x1b\x1b]9;hi\x1b\x1b\\\x1b\\" {
+		t.Fatalf("tmux = %q", got)
+	}
+	// rpt-tui writes the passthrough sequence; it never changes tmux itself.
+	if strings.Contains(got, "set -g") || strings.Contains(got, "allow-passthrough") {
+		t.Fatalf("a notification tried to change tmux: %q", got)
+	}
+	data, err := os.ReadFile("../../docs/config.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(data)
+	for _, want := range []string{"set -g allow-passthrough on", "rpt-tui does not change tmux settings"} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("docs/config.md lacks %q", want)
+		}
 	}
 }
 

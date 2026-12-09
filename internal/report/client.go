@@ -134,8 +134,23 @@ func ctxTimeout(timeout time.Duration) (context.Context, context.CancelFunc) {
 }
 
 // call runs rpt with args. Exit 0 and 1 are results; anything else is an
-// error.
+// error. Exit 3 means a file changed while rpt read or wrote and nothing was
+// written, so the command is safe to ask once more.
 func (c *Client) call(includeReport bool, args ...string) (sdk.Result, error) {
+	res, err := c.callOnce(includeReport, args...)
+	if err == nil && res.Code == 3 {
+		res, err = c.callOnce(includeReport, args...)
+	}
+	if err != nil {
+		return res, err
+	}
+	if res.Code != 0 && res.Code != 1 {
+		return res, &Error{Command: strings.Join(args, " "), Code: res.Code, Stderr: res.Stderr}
+	}
+	return res, nil
+}
+
+func (c *Client) callOnce(includeReport bool, args ...string) (sdk.Result, error) {
 	ctx, cancel := ctxTimeout(c.Timeout)
 	defer cancel()
 	res, err := sdk.Caller{
@@ -147,9 +162,6 @@ func (c *Client) call(includeReport bool, args ...string) (sdk.Result, error) {
 			return res, &Error{Command: command, TimedOut: true, Err: err}
 		}
 		return res, &Error{Command: command, Reason: "could not run", Err: err}
-	}
-	if res.Code != 0 && res.Code != 1 {
-		return res, &Error{Command: command, Code: res.Code, Stderr: res.Stderr}
 	}
 	return res, nil
 }

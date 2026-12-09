@@ -204,9 +204,11 @@ images: auto   # auto (default), off, kitty, sixel or iterm2
 otherwise shows the caption. `kitty`, `sixel` and `iterm2` name the protocol;
 sixel cannot be recognised from the environment, so set it where needed.
 `off` shows captions only. rpt-tui reads the environment and never queries the
-terminal. Without a pixel size (`TIOCGWINSZ`), inside tmux or screen, or with no
-room, it shows only the caption. A file that does not decode draws no image.
-`reload-config` applies an `images:` change.
+terminal. Without a pixel size (`TIOCGWINSZ`), inside tmux or screen, inside
+its own run pane, or with no room, it shows only the caption. An image is
+hidden while a toast or popup is open; with sixel and iTerm2 a change asks for
+a full redraw. A file that does not decode draws no image. `reload-config`
+applies an `images:` change.
 
 ## Checkers
 

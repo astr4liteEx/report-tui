@@ -103,6 +103,12 @@ type App struct {
 	// do not survive a change.
 	FullRedraw     bool
 	ImageLeavesPix bool
+	// ImageShown says an image was drawn in the last non-overlay frame, and
+	// ImageProtocol is the protocol that drew it. Hiding or changing a
+	// pixel-leaving image needs a full redraw.
+	ImageShown    bool
+	ImageProtocol images.Protocol
+	ImageKey      string
 
 	current ViewID
 	focus   tui.Panel
@@ -524,10 +530,10 @@ func (a *App) finish(id uint64, killed bool) {
 
 // HandleKey processes one Bubble Tea key press.
 func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
-	wasOverlay := a.overlayOpen()
+	wasCovered := a.imageCovered()
 	defer func() {
-		if a.ImageLeavesPix && wasOverlay != a.overlayOpen() {
-			a.FullRedraw = true
+		if !wasCovered && a.imageCovered() {
+			a.hideImage()
 		}
 	}()
 	if a.Guide != nil {

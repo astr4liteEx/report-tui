@@ -68,3 +68,24 @@ esac`)
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestHelpSuppliesSummaryUsageAndRoles(t *testing.T) {
+	_, bin := fakeRpt(t, `case "$*" in
+*"help --json"*) echo '{"kind":"command","name":"lint","source":"extension","summary":"Lint the report","usage":"rpt lint","roles":["checker"]}'; exit 0;;
+*) exit 2;;
+esac`)
+	c := NewClient(bin, t.TempDir())
+	c.Timeout = time.Second
+	commands, err := c.Commands()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(commands.Plugins) != 1 {
+		t.Fatalf("plugins = %+v", commands.Plugins)
+	}
+	p := commands.Plugins[0]
+	if p.Name != "lint" || p.Summary != "Lint the report" || p.Usage != "rpt lint" ||
+		len(p.Roles) != 1 || p.Roles[0] != "checker" {
+		t.Fatalf("command = %+v", p)
+	}
+}

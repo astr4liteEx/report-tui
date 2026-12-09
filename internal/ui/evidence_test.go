@@ -47,7 +47,7 @@ func TestEvidenceListsFilesUnderOwnersThenOrphans(t *testing.T) {
 		}
 		last = at
 	}
-	if !strings.Contains(out, "6 files · 2 missing · 1 orphan") {
+	if !strings.Contains(out, "5 files · 2 missing · 1 orphan") {
 		t.Fatalf("evidence counts missing:\n%s", out)
 	}
 	if strings.Contains(out, "⚠ evidence/nmap.txt") {

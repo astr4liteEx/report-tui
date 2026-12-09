@@ -283,3 +283,49 @@ func TestAnEmptyCheckersListIsAConfigError(t *testing.T) {
 		t.Fatalf("checkers set=%v errors=%v", cfg.CheckersSet, cfg.Errors)
 	}
 }
+
+func TestParamAndSettingRules(t *testing.T) {
+	cfg := Load(`file_picker: [fzf]
+history: { max_runs: -1, max_days: nope, max_transcript_mib: 0, wat: 1 }
+notify: { desktop: yes, bell: 1, after_secs: -2, command: [x], loud: true }
+images: animated
+chains:
+  ok:
+    steps: ['true']
+    params:
+      X: { kind: text, wat: true }
+`)
+	joined := strings.Join(cfg.Errors, "\n")
+	for _, want := range []string{
+		"file_picker: not a command line",
+		"history: max_runs: not a positive whole number",
+		"history: max_days: not a positive whole number",
+		"history: max_transcript_mib: not a positive whole number",
+		"history: wat: unknown key",
+		"notify: desktop: not true or false",
+		"notify: bell: not true or false",
+		"notify: after_secs: not a whole number of seconds",
+		"notify: command: not a command",
+		"notify: loud: unknown key",
+		"images: not one of auto, off, kitty, sixel, iterm2",
+		"parameter X: unknown key `wat`",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("errors lack %q:\n%s", want, joined)
+		}
+	}
+	if cfg.Images != "auto" || cfg.History.MaxRuns != 200 || cfg.Notify.AfterSecs != 30 {
+		t.Fatalf("bad values did not keep defaults: %+v", cfg)
+	}
+	if len(cfg.Chains) != 0 {
+		t.Fatalf("a chain with a bad parameter loaded: %+v", cfg.Chains)
+	}
+}
+
+func TestAChainNamedLikeAnRptCommandIsDropped(t *testing.T) {
+	cfg := Load("chains:\n  finding:\n    steps: ['true']\n")
+	DropChainsNamedLikeCommands(&cfg, []string{"finding"})
+	if len(cfg.Chains) != 0 || len(cfg.Errors) != 1 || !strings.Contains(cfg.Errors[0], "rpt built-in") {
+		t.Fatalf("chains = %+v, errors = %v", cfg.Chains, cfg.Errors)
+	}
+}

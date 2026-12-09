@@ -426,11 +426,16 @@ func (v *ReportView) EvidenceFiles() []EvidenceEntry {
 	return out
 }
 
-// EvidenceCounts counts unique files, missing files and orphans.
+// EvidenceCounts counts unique referenced files, missing files and orphans.
+// Orphans are counted apart from the files findings and pages reference.
 func (v *ReportView) EvidenceCounts() (files, missing, orphans int) {
 	seen := map[string]bool{}
 	for _, g := range v.Evidence {
 		for _, e := range g.Files {
+			if g.Owner == "" {
+				orphans++
+				continue
+			}
 			key := e.Shown
 			if key == "" {
 				key = e.Record.Path
@@ -442,13 +447,8 @@ func (v *ReportView) EvidenceCounts() (files, missing, orphans int) {
 					missing++
 				}
 			}
-			if g.Owner == "" {
-				orphans++
-			}
 		}
 	}
-	// An orphan is one file entry, but a shared file under two owners is
-	// still one file in the count.
 	return files, missing, orphans
 }
 

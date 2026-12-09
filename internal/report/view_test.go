@@ -116,7 +116,7 @@ func TestViewGroupsEvidenceByOwnerThenOrphans(t *testing.T) {
 		t.Fatalf("evidence owners = %v", owners)
 	}
 	files, missing, orphans := v.EvidenceCounts()
-	if files != 3 || missing != 0 || orphans != 1 {
+	if files != 2 || missing != 0 || orphans != 1 {
 		t.Fatalf("evidence counts = %d/%d/%d", files, missing, orphans)
 	}
 	if shown := v.EvidenceFiles()[0].Shown; shown != "evidence/shot.png" {

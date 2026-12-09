@@ -71,6 +71,9 @@ func (a *App) Focus() tui.Panel { return a.focus }
 // setView shows view, focusing the panel it had focused. Asking for the view
 // already shown focuses its main panel instead.
 func (a *App) setView(view ViewID) {
+	if view != a.current {
+		a.hideImage()
+	}
 	focus := a.viewFocus[int(view)]
 	if view == a.current {
 		focus = view.panels()[0]
@@ -85,6 +88,9 @@ func (a *App) setView(view ViewID) {
 // setFocus focuses panel, or the view's main panel when this view doesn't
 // show it.
 func (a *App) setFocus(panel tui.Panel) {
+	if panel != tui.PanelEvidence {
+		a.hideImage()
+	}
 	if !a.current.has(panel) {
 		panel = a.current.panels()[0]
 	}
@@ -292,10 +298,22 @@ func (a *App) selectedProblem() *report.Problem {
 	return &a.Report.Problems[i]
 }
 
-// selectedPage is the highlighted page, whether or not the view has been
-// used for a run.
+// selectedPage is the highlighted page: in Evidence, the selected file's
+// page; otherwise the Pages view's once that view has been shown.
 func (a *App) selectedPage() *sdk.Page {
-	if len(a.Report.Pages) == 0 {
+	if a.current == ViewEvidence {
+		e := a.selectedEvidence()
+		if e == nil || e.Kind != "page" {
+			return nil
+		}
+		for i := range a.Report.Pages {
+			if a.Report.Pages[i].ID == e.Owner {
+				return &a.Report.Pages[i]
+			}
+		}
+		return nil
+	}
+	if !a.pagesUsed || len(a.Report.Pages) == 0 {
 		return nil
 	}
 	i := max(0, min(a.pagesSel, len(a.Report.Pages)-1))

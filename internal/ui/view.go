@@ -15,12 +15,15 @@ import (
 // output is dropped by the terminal gate, so there is nothing to draw.
 func (a *App) View() string {
 	if a.Runs.InRawTakeover() {
+		a.hideImage()
 		return ""
 	}
 	if a.overlayOpen() {
+		a.hideImage()
 		return a.overlayView()
 	}
 	if a.Runs.TakeoverID != 0 {
+		a.hideImage()
 		if e := a.Runs.Takeover(); e != nil && e.Style == Emulated {
 			return a.takeoverView(e)
 		}

@@ -14,6 +14,7 @@ import (
 	"github.com/astr4liteEx/chainkit/tui"
 	"github.com/astr4liteEx/rpt-tui/internal/images"
 	"github.com/astr4liteEx/rpt-tui/internal/report"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func (a *App) evidencePreview() preview {
@@ -22,6 +23,7 @@ func (a *App) evidencePreview() preview {
 		return preview{title: "Evidence", lines: []string{a.Theme.Muted("No evidence files.")}}
 	}
 	title := e.Shown
+	width := a.previewWidth()
 	lines := []string{}
 	path := e.Record.File
 	info, infoErr := evidenceInfo(path, e.Record.Exists)
@@ -47,7 +49,7 @@ func (a *App) evidencePreview() preview {
 		if !info.modified.IsZero() {
 			caption += a.Theme.Muted("   modified " + info.modified.Format("2006-01-02 15:04"))
 		}
-		lines = append(lines, caption)
+		lines = append(lines, wrapEvidence(caption, width)...)
 	}
 	lines = append(lines, "")
 	refs := a.evidenceRefs(e)
@@ -56,13 +58,13 @@ func (a *App) evidencePreview() preview {
 	} else {
 		lines = append(lines, a.Theme.Accent("Referenced by"))
 		for _, ref := range refs {
-			lines = append(lines, a.Theme.Paint(tui.TokenText, " "+ref.owner+"  ")+a.Theme.Muted(ref.source))
+			lines = append(lines, wrapEvidence(a.Theme.Paint(tui.TokenText, " "+ref.owner+"  ")+a.Theme.Muted(ref.source), width)...)
 		}
 	}
 	if infoErr == nil && info.text && !info.image {
 		lines = append(lines, "")
 		for _, line := range info.head {
-			lines = append(lines, a.Theme.Paint(tui.TokenText, line))
+			lines = append(lines, wrapEvidence(a.Theme.Paint(tui.TokenText, line), width)...)
 		}
 	}
 	if infoErr == nil && info.image {
@@ -74,6 +76,36 @@ func (a *App) evidencePreview() preview {
 		}
 	}
 	return preview{title: title, lines: lines}
+}
+
+// imageCovered reports whether something is drawn over the right side: an
+// image must wait, because a popup or toast would cover it and sixel/iTerm2
+// pixels would stay behind the text.
+func (a *App) imageCovered() bool {
+	return a.overlayOpen() || a.picking != nil || a.toast != "" || len(a.Notices) > 0 ||
+		a.confirm.kind != confirmNone || a.Export != nil || a.Runs.KeyTarget() != nil
+}
+
+// hideImage records that no image was drawn this frame, asking for a full
+// redraw when the protocol leaves pixels behind.
+func (a *App) hideImage() {
+	if a.ImageShown && images.LeavesPixels(a.ImageProtocol) {
+		a.FullRedraw = true
+	}
+	a.ImageShown = false
+}
+
+// wrapEvidence wraps a styled evidence line to the panel's content width,
+// keeping the styles on each row. Captions that wrap push the image down.
+func wrapEvidence(s string, width int) []string {
+	if width <= 0 || ansi.StringWidth(s) <= width {
+		return []string{s}
+	}
+	parts := strings.Split(ansi.Wrap(s, width, ""), "\n")
+	for i := range parts {
+		parts[i] = strings.TrimRight(parts[i], " ") + "\x1b[0m"
+	}
+	return parts
 }
 
 // evidenceImage draws an image when the environment and config allow it;
@@ -88,6 +120,11 @@ func (a *App) evidenceImage(path string, width, height int) []string {
 	}
 	protocol := images.Choose(a.Config.Images, getenv, a.ImageCell)
 	if protocol == images.None {
+		a.hideImage()
+		return nil
+	}
+	if a.imageCovered() {
+		a.hideImage()
 		return nil
 	}
 	cols := max(2, min(a.previewWidth()-2, 40))
@@ -97,24 +134,45 @@ func (a *App) evidenceImage(path string, width, height int) []string {
 	}
 	st, err := os.Stat(path)
 	if err != nil {
+		a.hideImage()
 		return nil
 	}
 	key := fmt.Sprintf("%s|%d|%d|%d|%s|%d|%d", path, st.Size(), st.ModTime().UnixNano(), a.ImageCell.Width, protocol, cols, rows)
 	for _, entry := range a.ImageCache {
 		if entry.key == key {
+			if len(entry.lines) == 0 {
+				a.hideImage()
+				return nil
+			}
+			a.showImage(protocol, key)
 			return entry.lines
 		}
 	}
 	art := images.Draw(path, protocol, cols, rows)
-	if images.LeavesPixels(protocol) {
-		a.ImageLeavesPix = true
-		a.FullRedraw = true
+	if len(art) == 0 {
+		a.hideImage()
+		return nil
 	}
+	a.showImage(protocol, key)
 	a.ImageCache = append(a.ImageCache, imageCacheEntry{key: key, lines: art})
 	if len(a.ImageCache) > 8 {
 		a.ImageCache = a.ImageCache[1:]
 	}
 	return art
+}
+
+// showImage records the protocol and file version drawn, asking for a full
+// redraw when a pixel-leaving image appears or changes.
+func (a *App) showImage(protocol images.Protocol, key string) {
+	if images.LeavesPixels(protocol) {
+		if !a.ImageShown || a.ImageKey != key {
+			a.FullRedraw = true
+		}
+		a.ImageLeavesPix = true
+	}
+	a.ImageShown = true
+	a.ImageProtocol = protocol
+	a.ImageKey = key
 }
 
 // TakeFullRedraw reports and clears a pending full redraw.
@@ -192,14 +250,28 @@ func isText(data []byte) bool {
 }
 
 func humanSize(n int64) string {
-	switch {
-	case n < 1024:
+	const k = 1024.0
+	if n < 1024 {
 		return fmt.Sprintf("%d B", n)
-	case n < 1024*1024:
-		return fmt.Sprintf("%.1f KiB", float64(n)/1024)
-	default:
-		return fmt.Sprintf("%.1f MiB", float64(n)/(1024*1024))
 	}
+	size := float64(n)
+	units := []string{"B", "KiB", "MiB", "GiB"}
+	for unit := 1; unit < len(units); unit++ {
+		size /= k
+		shown := size
+		if size < 9.95 {
+			shown = float64(int(size*10+0.5)) / 10
+		} else {
+			shown = float64(int(size + 0.5))
+		}
+		if shown < 1024 || unit == len(units)-1 {
+			if shown < 10 {
+				return fmt.Sprintf("%.1f %s", shown, units[unit])
+			}
+			return fmt.Sprintf("%.0f %s", shown, units[unit])
+		}
+	}
+	return fmt.Sprintf("%d B", n)
 }
 
 func (a *App) evidenceRefs(selected *report.EvidenceEntry) []refLine {

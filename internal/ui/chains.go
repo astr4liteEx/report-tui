@@ -39,6 +39,19 @@ func (a *App) unmet(needs config.Needs) string {
 	finding := a.selectedFinding() != nil
 	problem := a.selectedProblem() != nil
 	page := a.selectedPage() != nil
+	if a.current == ViewEvidence {
+		// In Evidence, the selection is the file's owner, not the Findings
+		// or Pages panel's own selection.
+		finding, problem, page = false, false, false
+		if e := a.selectedEvidence(); e != nil {
+			switch e.Kind {
+			case "finding":
+				finding = true
+			case "page":
+				page = true
+			}
+		}
+	}
 	selected := finding || problem
 	switch needs {
 	case config.NeedsFinding:

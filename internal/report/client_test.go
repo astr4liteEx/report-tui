@@ -57,3 +57,42 @@ esac`)
 		t.Fatalf("errors = %v", s.Errors)
 	}
 }
+
+func TestExitThreeIsAskedOnceMore(t *testing.T) {
+	root := t.TempDir()
+	_, bin := fakeRpt(t, `if [ "$1" = finding ] && [ ! -e "`+root+`/.busy" ]; then
+  touch "`+root+`/.busy"
+  exit 3
+fi
+case "$*" in
+*"config get"*) echo '{"kind":"config","severity":["high"]}'; exit 0;;
+*"finding get"*) echo '{"kind":"finding","id":"F-001","title":"A","severity":"high"}'; exit 0;;
+*"page get"*) exit 0;;
+*"scope get"*) exit 0;;
+*"evidence get"*) exit 0;;
+*"validate"*) exit 0;;
+*"version"*) echo '`+versionJSON+`'; exit 0;;
+esac`)
+	c := NewClient(bin, root)
+	c.Timeout = time.Second
+	s := c.Snapshot()
+	if len(s.Errors) != 0 {
+		t.Fatalf("first exit 3 was not retried: %v", s.Errors)
+	}
+	if len(s.Findings) != 1 || s.Findings[0].ID != "F-001" {
+		t.Fatalf("findings = %+v", s.Findings)
+	}
+
+	// A second exit 3 is an error, not silent success.
+	_, bin2 := fakeRpt(t, `if [ "$1" = finding ]; then exit 3; fi
+case "$*" in
+*"version"*) echo '`+versionJSON+`'; exit 0;;
+*) exit 0;;
+esac`)
+	c2 := NewClient(bin2, root)
+	c2.Timeout = time.Second
+	s = c2.Snapshot()
+	if len(s.Errors) == 0 || !strings.Contains(s.Errors[0], "exited 3") {
+		t.Fatalf("a persistent exit 3 was not an error: %+v", s.Errors)
+	}
+}
