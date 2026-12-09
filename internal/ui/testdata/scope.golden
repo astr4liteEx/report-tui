@@ -1,0 +1,24 @@
+ rpt-tui   1 Findings  2 Pages  3 Scope  4 Evidence   3 findings  1 error  1 warning   /report
+╭─ Scope  3 rows · 1 missing ────────────╮╭─ S-12 ─────────────────────────────────────────────────╮
+│ ▌S-12  10.0.0.5  443   ·    prod       ││ host      10.0.0.5                                     │
+│ S-14  10.0.0.6  8443  tcp              ││ port      443                                          │
+│ S-20  10.0.0.7  ·     ·                ││ env       prod                                         │
+│ ✘ S-99  not a scope row · F-002        ││                                                        │
+│                                        ││ Findings on it                                         │
+│                                        ││  F-003 ● critical SQL injection in login               │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+╰────────────────────────────────────────╯│                                                        │
+╭─ Runs ─────────────────────────────────╮│                                                        │
+│ No runs yet.                           ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+╰────────────────────────────────────────╯╰────────────────────────────────────────────────────────╯
+ enter open · v validate · j/k move · tab focus · q quit

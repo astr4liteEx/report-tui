@@ -152,7 +152,7 @@ func (a *App) homeView() string {
 		mainH := max(3, bodyH-runsH)
 		var main string
 		if a.current == ViewScope {
-			main = a.panel("Scope", a.focus == tui.PanelScope, leftW, mainH, a.scopeRows(mainH-2, leftW-4))
+			main = a.panel(a.scopeTitle(), a.focus == tui.PanelScope, leftW, mainH, a.scopeRows(mainH-2, leftW-4))
 		} else {
 			main = a.panel("Evidence", a.focus == tui.PanelEvidence, leftW, mainH, a.evidenceRows(mainH-2, leftW-4))
 		}
@@ -333,6 +333,14 @@ func (a *App) selectedRow(text string, width int) string {
 		text += strings.Repeat(" ", width-ansi.StringWidth(text))
 	}
 	return a.Theme.Selected().Render(text)
+}
+
+func (a *App) scopeTitle() string {
+	title := fmt.Sprintf("Scope  %d %s", len(a.Report.Scope), plural(len(a.Report.Scope), "row"))
+	if n := len(a.Report.MissingScope()); n > 0 {
+		title += fmt.Sprintf(" · %d missing", n)
+	}
+	return title
 }
 
 func (a *App) findingsTitle() string {
