@@ -12,7 +12,7 @@ holds the behaviour contract for the rewrite, not an implementation.
 
 - [`docs/behaviour-checklist.md`](docs/behaviour-checklist.md) is the complete
   behaviour checklist taken from the Rust v0.2.0 README, `docs/config.md` and
-  test suite. It has 289 documented behaviour items and all 499 Rust tests as
+  test suite. It has 290 documented behaviour items and all 499 Rust tests as
   individual checkboxes.
 - [`docs/rust-tests.tsv`](docs/rust-tests.tsv) is the machine-readable test
   manifest (`path<TAB>test_name`) used by the check.
