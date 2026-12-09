@@ -224,7 +224,7 @@ Sources are marked:
 - [x] A user chain with a built-in's name replaces it, keeps its view key, and its own `key:` also works; a replacing chain may take the built-in's view key. [config, test: tests/write_actions.rs]
 - [x] The built-in `edit` and replaceable-chain behaviour on `e` match the config documentation. [config]
 - [x] A chain hotkey works in every view; clashes with panel actions open the key guide, and only `config.yaml` can resolve built-in replacement. [config]
-- [ ] The example chains from the docs (`import-nessus`, `pdf-draft`, `preview`) run with their parameters as documented. [test: tests/example_chains.rs]
+- [x] The example chains from the docs (`import-nessus`, `pdf-draft`, `preview`) run with their parameters as documented. [test: tests/example_chains.rs]
 
 ## 10. Parameters, forms and pickers
 

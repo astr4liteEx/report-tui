@@ -505,3 +505,94 @@ func decodeOSC52(t *testing.T, s string) string {
 	}
 	return string(data)
 }
+
+func TestDocumentedExampleChainsRunWithParameters(t *testing.T) {
+	f := newFixture(t)
+	dir := t.TempDir()
+	log := filepath.Join(dir, "calls.log")
+	script := `#!/bin/sh
+case "$1" in
+  validate) exit 1;;
+  parse-nessus) printf 'parse:%s\n' "$*" >> "$LOG"; echo '{"kind":"finding","title":"Imported","severity":"high"}';;
+  scope) printf 'scope\n' >> "$LOG"; cat;;
+  finding) printf 'add\n' >> "$LOG"; cat;;
+  assemble) printf 'the-report';;
+  render-pdf) { printf 'render:%s\n' "$*"; wc -c; } >> "$LOG";;
+  *) exit 2;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(dir, "rpt"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	writeConfig(t, f, `chains:
+  import-nessus:
+    description: Parse a Nessus scan, match scope, add findings
+    key: ctrl-n
+    params:
+      SCAN:   { kind: file, glob: "*.nessus", remember: true }
+      STRICT: { kind: choice, options: [yes, no], default: no }
+    steps:
+      - rpt parse-nessus "$SCAN" > "$RUN_TMP/records.jsonl"
+      - rpt scope match < "$RUN_TMP/records.jsonl" > "$RUN_TMP/scoped.jsonl"
+      - rpt finding add < "$RUN_TMP/scoped.jsonl"
+  pdf-draft:
+    description: Validate, assemble and render a draft PDF
+    params: { CLIENT: { kind: text, default: Acme }, PERIOD: { kind: text } }
+    steps:
+      - { run: rpt validate, allow_failure: true }
+      - rpt assemble | rpt render-pdf --client "$CLIENT" --period "$PERIOD"
+  preview:
+    description: Render the selected finding
+    needs: finding
+    ephemeral: true
+    steps: ['glow -p "$RPT_FINDING_FILE"']
+`)
+	f.app.Env = []string{"LOG=" + log}
+	write(f.root, "scans/a.nessus", "10.0.0.5\n")
+	f.app.hotkey("import-nessus")
+	f.app.Palette.Form.Form.SetValue(0, "scans/a.nessus")
+	f.app.formKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+	e := f.app.Selected()
+	e = waitFinished(t, f.app, e, 5*time.Second)
+	if e.Ended == nil || e.Ended.Status.Code != 0 {
+		t.Fatalf("import failed: %+v\n%s", e.Ended, e.Run.PlainTranscript())
+	}
+	glow := filepath.Join(dir, "glow")
+	if err := os.WriteFile(glow, []byte("#!/bin/sh\nprintf 'glow:%s\\n' \"$*\" >> \"$LOG\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(log)
+	for _, want := range []string{"parse:parse-nessus scans/a.nessus", "scope", "add"} {
+		if !strings.Contains(string(data), want) {
+			t.Fatalf("log lacks %q: %s", want, data)
+		}
+	}
+	f.app.hotkey("pdf-draft")
+	f.app.Palette.Form.Form.SetValue(1, "2026-Q4")
+	f.app.formKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+	e = f.app.Selected()
+	e = waitFinished(t, f.app, e, 5*time.Second)
+	transcript := e.Run.PlainTranscript()
+	if !strings.Contains(transcript, "step 1/2 failed (1), continuing") {
+		t.Fatalf("transcript = %q", transcript)
+	}
+	data, _ = os.ReadFile(log)
+	if !strings.Contains(string(data), "render:render-pdf --client Acme --period 2026-Q4") || strings.Contains(string(data), "render:render-pdf --client Acme --period 2026-Q4\n0\n") {
+		t.Fatalf("render log = %s", data)
+	}
+	f.app.hotkey("preview")
+	e = f.app.Selected()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		f.app.Tick()
+		if e != nil && f.app.Runs.Entry(e.ID) == nil {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	data, _ = os.ReadFile(log)
+	if !strings.Contains(string(data), "glow:-p "+filepath.Join(f.root, "findings/sqli-login.md")) {
+		t.Fatalf("glow log = %s", data)
+	}
+}
