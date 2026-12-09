@@ -1,0 +1,340 @@
+// Package report reads one rpt report through rpt itself. Every record comes
+// from an rpt command's JSON Lines output; the TUI never reads report files to
+// learn what is in a report.
+package report
+
+import (
+	"context"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/astr4liteEx/chainkit/record"
+	"github.com/astr4liteEx/rpt/sdk"
+)
+
+// ClientTimeout bounds one of the TUI's own rpt commands. rpt validate reads
+// the whole report, so it is generous; a hung rpt still cannot freeze the TUI
+// forever.
+const ClientTimeout = 30 * time.Second
+
+// DiscoveryTimeout bounds report discovery and the version check.
+const DiscoveryTimeout = 10 * time.Second
+
+// SelectionVars are the variables rpt-tui sets for its own views. They are
+// removed from every child's environment before the current selection is set.
+var SelectionVars = []string{
+	"RPT_FINDING_ID", "RPT_FINDING_FILE", "RPT_FINDING_LINE", "RPT_FINDING_REV",
+	"RPT_PROBLEM_FILE", "RPT_PROBLEM_LINE",
+	"RPT_PAGE_ID", "RPT_PAGE_FILE", "RPT_PAGE_LINE", "RPT_PAGE_REV",
+	"RPT_SCOPE_ID", "RPT_SCOPE_REV", "RPT_EVIDENCE_FILE",
+}
+
+// Error says why one rpt command could not be used. Its text is what the TUI
+// shows; Code is the exit status rpt gave, when it ran.
+type Error struct {
+	Command  string
+	Code     int
+	Stderr   string
+	TimedOut bool
+	Reason   string
+	Err      error
+}
+
+func (e *Error) Error() string {
+	switch {
+	case e.TimedOut:
+		return fmt.Sprintf("rpt %s took too long and was stopped", e.Command)
+	case e.Err != nil && e.Reason != "":
+		return fmt.Sprintf("rpt %s: %s: %v", e.Command, e.Reason, e.Err)
+	case e.Err != nil:
+		return fmt.Sprintf("rpt %s: %v", e.Command, e.Err)
+	case e.Reason != "":
+		return fmt.Sprintf("rpt %s: %s", e.Command, e.Reason)
+	case e.Code != 0:
+		return fmt.Sprintf("rpt %s exited %d: %s", e.Command, e.Code, strings.TrimSpace(e.Stderr))
+	default:
+		return fmt.Sprintf("rpt %s: unexpected output", e.Command)
+	}
+}
+
+func (e *Error) Unwrap() error { return e.Err }
+
+// Client runs rpt commands in one report.
+type Client struct {
+	Bin     string
+	Root    string
+	Timeout time.Duration
+	Path    string
+}
+
+// NewClient returns a client for bin and root. The PATH rpt gets puts this
+// rpt's folder first, then the current process's PATH.
+func NewClient(bin, root string) *Client {
+	c := &Client{Bin: bin, Root: root, Timeout: ClientTimeout}
+	c.Path = PathWith(bin, os.Getenv("PATH"))
+	return c
+}
+
+// PathWith puts bin's folder first in a PATH value.
+func PathWith(bin, base string) string {
+	if bin == "" {
+		return base
+	}
+	dir := filepath.Dir(bin)
+	if base == "" {
+		return dir
+	}
+	return dir + string(os.PathListSeparator) + base
+}
+
+// env is the environment for rpt: the report folder and PATH are set, and
+// stale selection variables are removed.
+func (c *Client) env(includeReport bool) []string {
+	env := stripEnv(os.Environ(), SelectionVars...)
+	env = stripEnv(env, "RPT_REPORT_DIR", "PATH")
+	if includeReport {
+		env = append(env, "RPT_REPORT_DIR="+c.Root)
+	}
+	path := c.Path
+	if path == "" {
+		path = os.Getenv("PATH")
+	}
+	env = append(env, "PATH="+path)
+	return env
+}
+
+func stripEnv(env []string, names ...string) []string {
+	drop := make(map[string]bool, len(names))
+	for _, n := range names {
+		drop[n] = true
+	}
+	out := env[:0]
+	for _, kv := range env {
+		name, _, _ := strings.Cut(kv, "=")
+		if !drop[name] {
+			out = append(out, kv)
+		}
+	}
+	return out
+}
+
+func ctxTimeout(timeout time.Duration) (context.Context, context.CancelFunc) {
+	if timeout <= 0 {
+		timeout = ClientTimeout
+	}
+	return context.WithTimeout(context.Background(), timeout)
+}
+
+// call runs rpt with args. Exit 0 and 1 are results; anything else is an
+// error.
+func (c *Client) call(includeReport bool, args ...string) (sdk.Result, error) {
+	ctx, cancel := ctxTimeout(c.Timeout)
+	defer cancel()
+	res, err := sdk.Caller{
+		Bin: c.Bin, Dir: c.Root, Env: c.env(includeReport), ProcessGroup: true,
+	}.Call(ctx, nil, args...)
+	command := strings.Join(args, " ")
+	if err != nil {
+		if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "context deadline exceeded") {
+			return res, &Error{Command: command, TimedOut: true, Err: err}
+		}
+		return res, &Error{Command: command, Reason: "could not run", Err: err}
+	}
+	if res.Code != 0 && res.Code != 1 {
+		return res, &Error{Command: command, Code: res.Code, Stderr: res.Stderr}
+	}
+	return res, nil
+}
+
+// get reads the records of kind from rpt <args>, along with any problem
+// records in the same stream.
+func (c *Client) get(args []string, kind string) ([]sdk.Rec, []sdk.Problem, error) {
+	res, err := c.call(true, append(append([]string(nil), args...), "--json")...)
+	if err != nil {
+		return nil, nil, err
+	}
+	var problems []sdk.Problem
+	for _, rec := range res.Records {
+		if rec.Kind != record.KindProblem {
+			continue
+		}
+		var p sdk.Problem
+		if json.Unmarshal(rec.Raw, &p) == nil {
+			problems = append(problems, p)
+		}
+	}
+	return res.Records, problems, nil
+}
+
+func decodeKind[T any](records []sdk.Rec, kind string) []T {
+	var out []T
+	for _, rec := range records {
+		if rec.Kind != kind {
+			continue
+		}
+		var v T
+		if json.Unmarshal(rec.Raw, &v) == nil {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// Version is the part of a version record the TUI decides compatibility
+// from. FindingSchema is the finding kind's output version: rpt's own
+// schema_version for an older rpt, else the per-kind version added in Q8.
+type Version struct {
+	Version       string
+	FindingSchema int
+	RecordSchema  int
+	Schemas       map[string]int
+}
+
+func versionOf(info *sdk.VersionInfo) Version {
+	v := Version{Version: info.Version, RecordSchema: info.SchemaVersion, Schemas: info.SchemaVersions}
+	if n, ok := info.SchemaVersions["finding"]; ok {
+		v.FindingSchema = n
+	} else {
+		v.FindingSchema = info.SchemaVersion
+	}
+	return v
+}
+
+// Version asks rpt for its version outside any report. RPT_REPORT_DIR must
+// not be set: an old rpt would otherwise refuse the question.
+func (c *Client) Version() (Version, error) {
+	res, err := c.call(false, "version", "--json")
+	if err != nil {
+		return Version{}, err
+	}
+	for _, rec := range res.Records {
+		if rec.Kind != record.KindVersion {
+			continue
+		}
+		var info sdk.VersionInfo
+		if json.Unmarshal(rec.Raw, &info) != nil {
+			return Version{}, &Error{Command: "version", Reason: "unexpected output: bad version record"}
+		}
+		return versionOf(&info), nil
+	}
+	return Version{}, &Error{Command: "version", Reason: "unexpected output: no version record"}
+}
+
+// Problem is one validation problem shown in Problems.
+type Problem struct {
+	Path    string
+	Line    int
+	Rule    string
+	Level   string
+	Message string
+	Stale   string
+
+	Column int
+	Rev    string
+}
+
+func problemOf(p sdk.Problem) Problem {
+	return Problem{
+		Path: p.Path, Line: p.Line, Rule: p.Rule, Level: string(p.Level),
+		Message: p.Message, Column: p.Column, Rev: p.Rev,
+	}
+}
+
+func (p Problem) IsError() bool { return p.Level == string(record.Error) }
+
+// Same reports whether two problems are the same rule at the same place.
+func (p Problem) Same(q Problem) bool {
+	return p.Path == q.Path && p.Line == q.Line && p.Rule == q.Rule && p.Level == q.Level && p.Message == q.Message
+}
+
+// Snapshot is the report as rpt read it in one refresh.
+type Snapshot struct {
+	Version  *Version
+	Config   *sdk.Config
+	Findings []sdk.Finding
+	Pages    []sdk.Page
+	Scope    []sdk.ScopeRow
+	Evidence []sdk.Evidence
+	Problems []Problem
+	Errors   []string
+}
+
+// Snapshot reads the whole report: its config, findings, pages, scope rows,
+// evidence and validation problems. What cannot be read is kept in Errors
+// and does not stop the rest.
+func (c *Client) Snapshot() Snapshot {
+	var s Snapshot
+	var getProblems []sdk.Problem
+	read := func(args []string, kind string, dst any) {
+		records, problems, err := c.get(args, kind)
+		if err != nil {
+			s.Errors = append(s.Errors, err.Error())
+			return
+		}
+		getProblems = append(getProblems, problems...)
+		switch d := dst.(type) {
+		case *sdk.Config:
+			if v := decodeKind[sdk.Config](records, kind); len(v) > 0 {
+				*d = v[0]
+			}
+		case *[]sdk.Finding:
+			*d = decodeKind[sdk.Finding](records, kind)
+		case *[]sdk.Page:
+			*d = decodeKind[sdk.Page](records, kind)
+		case *[]sdk.ScopeRow:
+			*d = decodeKind[sdk.ScopeRow](records, kind)
+		case *[]sdk.Evidence:
+			*d = decodeKind[sdk.Evidence](records, kind)
+		}
+	}
+	var config sdk.Config
+	read([]string{"config", "get", "--lines"}, "config", &config)
+	if config.Kind != "" {
+		s.Config = &config
+	}
+	read([]string{"finding", "get", "--lines"}, "finding", &s.Findings)
+	read([]string{"page", "get", "--lines"}, "page", &s.Pages)
+	read([]string{"scope", "get", "--lines"}, "scope", &s.Scope)
+	read([]string{"evidence", "get", "--orphans"}, "evidence", &s.Evidence)
+
+	res, err := c.call(true, "validate", "--json")
+	if err != nil {
+		s.Errors = append(s.Errors, err.Error())
+	} else {
+		for _, rec := range res.Records {
+			if rec.Kind != record.KindProblem {
+				continue
+			}
+			var p sdk.Problem
+			if json.Unmarshal(rec.Raw, &p) == nil {
+				s.Problems = append(s.Problems, problemOf(p))
+			}
+		}
+	}
+	for _, p := range getProblems {
+		problem := problemOf(p)
+		if !containsProblem(s.Problems, problem) {
+			s.Problems = append(s.Problems, problem)
+		}
+	}
+	if v, err := c.Version(); err == nil {
+		s.Version = &v
+	} else {
+		s.Errors = append(s.Errors, err.Error())
+	}
+	return s
+}
+
+func containsProblem(problems []Problem, p Problem) bool {
+	for _, q := range problems {
+		if q.Same(p) {
+			return true
+		}
+	}
+	return false
+}
