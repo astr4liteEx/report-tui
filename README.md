@@ -5,14 +5,16 @@ tools rebuild described in `PLAN.md` in the `refactor` worktree, and will
 replace the Rust implementation in `../util/rpt-tui` when the rebuild is
 accepted.
 
-**Status: step 10.5.** Report discovery, `--describe`, the Findings and
+**Status: step 10.6.** Report discovery, `--describe`, the Findings and
 Problems, Pages, Scope and Evidence views, their navigation and previews, and
 the selection variables runs get are implemented. The command palette, chains
 and their forms, the file and scope pickers, `config.yaml`, `chains.d`, keys
 and the key guide, themes and the built-in editor are implemented; every report
 change goes through rpt, a plugin or the editor. Run history and rerun/clear/
-export, notifications, evidence images and checker plugins are implemented;
-step 10.6 audits the remaining differences.
+export, notifications, evidence images and checker plugins are implemented.
+The checklist audit is complete: 282 of 290 behaviour items and 489 of 499
+Rust tests are covered; the remaining write-chain end-to-end tests, accepted
+differences and follow-ups are in [`docs/audit-10.6.md`](docs/audit-10.6.md).
 
 ## Start here
 
@@ -54,6 +56,7 @@ parallel resource use low.
 
 ```text
 docs/behaviour-checklist.md   the rewrite's acceptance checklist
+docs/audit-10.6.md            the checklist audit, missing items and differences
 docs/config.md                chains, parameters, keys, themes and the picker
 docs/rust-tests.tsv           the Rust v0.2.0 test inventory
 internal/config/              config.yaml, chains.d, chain validation and safe edits
