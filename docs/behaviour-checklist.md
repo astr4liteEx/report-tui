@@ -10,8 +10,9 @@ not yet been shown to behave the same way.
 
 A checked box means the Go code in this repository has a test for it. Step
 10.2 checked the terminal-hosting items in section 7; step 10.3 checked the
-discovery, view, selection and preview items its tests cover; step 10.6 checks
-the rest.
+discovery, view, selection and preview items its tests cover; step 10.4 checked
+palette, chains, forms and themes; step 10.5 checked history, notifications,
+images and checkers. Step 10.6 checks the rest.
 
 Sources are marked:
 
@@ -74,7 +75,7 @@ Sources are marked:
 - [ ] `rpt validate` runs on `v`, in the pane; its problems are refreshed after every run as well. [README]
 - [x] `rpt validate` exiting 1 with problem records is a normal result, not a failed run; other exit codes are errors. [test: tests/rpt_client.rs]
 - [ ] A finding written in rpt's old format is left out of Findings and appears as a problem at its line, carrying rpt's own reason. [test: tests/home_screen.rs]
-- [ ] Problem records from a checker are joined with `rpt validate`'s problems once, without duplicate identical problems. [test: tests/rpt_client.rs]
+- [x] Problem records from a checker are joined with `rpt validate`'s problems once, without duplicate identical problems. [test: tests/rpt_client.rs]
 - [x] Finding and page previews render Markdown: emphasis, lists, links, tables and fenced code. [README]
 - [x] Image links in previews show as a caption and file path instead of raw Markdown. [test: tests/markdown_preview.rs]
 - [x] Code blocks in a known language are syntax-highlighted in the theme's colours; unknown languages stay in the code colour. [README, test: tests/markdown_preview.rs]
@@ -126,18 +127,18 @@ Sources are marked:
 - [ ] A file used by two findings is listed under each of them; the selected copy stays selected after a run. [test: tests/evidence_view.rs]
 - [x] A reference outside the report is listed and marked as outside; an unreadable file says so rather than pretending it is missing. [test: tests/evidence_view.rs]
 - [x] The right side shows type, size, dimensions (for images), modified time and the files/findings that reference it, plus the first lines of a text file. [README]
-- [ ] Images show a caption; when a graphics protocol is available the image itself is drawn under it. [README, test: tests/evidence_images.rs]
+- [x] Images show a caption; when a graphics protocol is available the image itself is drawn under it. [README, test: tests/evidence_images.rs]
 - [x] `enter` expands the selected evidence file. [test: tests/evidence_view.rs]
 - [ ] `e` edits a text evidence file; on an image it is refused as not a text file. [README, test: tests/evidence_view.rs]
 - [x] Looking at Evidence leaves the Findings view's selection untouched. [test: tests/evidence_view.rs]
 - [x] A run started in Evidence gets `RPT_EVIDENCE_FILE` (absolute) and the file's finding as `RPT_FINDING_*`, or its page as `RPT_PAGE_*`, and neither for an orphan. [README, config, test: tests/evidence_view.rs]
 - [ ] `a` adds a file to the selected file's finding or page; on an orphan it says a finding or page is needed and opens no form. [README, config, test: tests/pages_view.rs]
 - [ ] `P` prunes orphan evidence after asking with the number of orphans, using `rpt evidence prune --yes`. [README, config]
-- [ ] rpt-tui decides the image protocol from the environment and never queries the terminal; `reload-config` applies an `images` change. [config]
-- [ ] Image protocols: `auto` uses kitty in kitty/Ghostty and iTerm2 in iTerm2/WezTerm; explicit `kitty`, `sixel` or `iterm2` is honoured; `off` shows captions only. [config]
+- [x] rpt-tui decides the image protocol from the environment and never queries the terminal; `reload-config` applies an `images` change. [config]
+- [x] Image protocols: `auto` uses kitty in kitty/Ghostty and iTerm2 in iTerm2/WezTerm; explicit `kitty`, `sixel` or `iterm2` is honoured; `off` shows captions only. [config]
 - [ ] Without a pixel size, inside tmux/screen, or inside a run pane, only the caption is shown; images are hidden while a popup/toast is open and a sixel/iTerm2 image asks for a full redraw when it changes. [config, test: tests/evidence_images.rs]
 - [ ] A wrapped caption pushes the image down rather than covering it, and an image ready under a popup waits for it to close. [test: tests/evidence_images.rs]
-- [ ] A file that does not decode as an image draws no image. [test: tests/evidence_images.rs]
+- [x] A file that does not decode as an image draws no image. [test: tests/evidence_images.rs]
 
 ## 7. Runs, terminal hosting and transcripts
 
@@ -154,12 +155,12 @@ Sources are marked:
 - [x] `ctrl-t` in the Runs panel does nothing when no run holds the keys. [test: tests/runs_ui.rs]
 - [x] `enter` on a live run gives it the keys; `enter` on a finished run shows its full transcript. [README]
 - [x] `f` takes over the selected run; at the end of the run the app returns to the pane. [README, test: tests/runs_ui.rs]
-- [ ] `r` re-runs a finished run with the same values, including one from an earlier session; for a chain it opens the form filled in, for a plugin the argument line with the same text. [README, test: tests/history_ui.rs]
-- [ ] `r` on a live run says it is still running; `r` on a chain no longer in the config says so. [test: tests/history_ui.rs]
+- [x] `r` re-runs a finished run with the same values, including one from an earlier session; for a chain it opens the form filled in, for a plugin the argument line with the same text. [README, test: tests/history_ui.rs]
+- [x] `r` on a live run says it is still running; `r` on a chain no longer in the config says so. [test: tests/history_ui.rs]
 - [x] `x` kills a live run or deletes a finished one after asking; quitting kills live runs and marks them killed, keeping their output so far. [README, test: tests/history_ui.rs]
 - [x] Runs are marked `● live`, `◆ quiet 12s` after at least 3 s of silence, `✔ 0`, `✘ 1`, `✘ step 2: 1` for the failing chain step, `killed`, or `✘ <signal>`. [README]
-- [ ] A run row shows the time it started; a run from another day shows its date; the pane shows how long ago it ended. [test: tests/history_ui.rs]
-- [ ] Live runs are listed first, then finished runs newest first; runs from earlier sessions are dimmed. [README, test: tests/history_ui.rs]
+- [x] A run row shows the time it started; a run from another day shows its date; the pane shows how long ago it ended. [test: tests/history_ui.rs]
+- [x] Live runs are listed first, then finished runs newest first; runs from earlier sessions are dimmed. [README, test: tests/history_ui.rs]
 - [x] An idle screen still shows a live run going quiet. [test: tests/binary_pty.rs]
 - [x] Emulated takeover follows terminal resizes; raw takeover tees the child, repaints, passes output through, suppresses alternate-screen switches and does not answer terminal queries itself. [test: tests/run_host.rs]
 - [x] Raw takeover handles bytes after `ctrl-t` in the same read, nvim starts without E1568, resizes, and quits cleanly. [test: tests/binary_pty.rs]
@@ -210,7 +211,7 @@ Sources are marked:
 - [x] `needs: finding`, `problem`, `page` or `any` blocks the chain with a message when that selection is absent; its palette row is greyed out and its hotkey says why. [config, test: tests/keys_ui.rs]
 - [x] `ephemeral: true` hides the run when it ends, keeps no history, and returns focus to where it was. [config, test: tests/chains_ui.rs, tests/keys_ui.rs]
 - [x] `display: pane|takeover` chooses where a run opens (default `pane`); `takeover: emulated|raw` chooses how (default `emulated`). [config]
-- [ ] A chain's `notify: true|false` overrides the global notification rule. [config]
+- [x] A chain's `notify: true|false` overrides the global notification rule. [config]
 - [x] A chain with parameters opens a form first; one with none runs at once. [config, test: tests/chains_ui.rs]
 - [x] A failing one-step chain is marked with its code alone. [test: tests/chains_ui.rs]
 - [x] Chains from `chains.d/*.yaml` beside `config.yaml` load in file-name order after `config.yaml`; `.yml` also counts. [config, test: tests/chain_includes.rs]
@@ -233,7 +234,7 @@ Sources are marked:
 - [x] `glob` belongs to `file`; without `/` it matches file names at any depth, with `/` it is the path from the report folder. [config, test: tests/file_picker.rs]
 - [x] `choice` has `options` and its default must be one of them; a `flag` default is `true`/`false` or `yes`/`no`. [config, test: tests/config_rules.rs]
 - [x] A parameter is required unless it has a default or `optional: true`; an empty required field is marked and nothing runs. [config, test: tests/chains_ui.rs]
-- [ ] `remember: true` starts from the last value used in this report, including in a later session. [config, test: tests/history_ui.rs]
+- [x] `remember: true` starts from the last value used in this report, including in a later session. [config, test: tests/history_ui.rs]
 - [x] A `scope` parameter holds scope IDs separated by `, `; typing works, and `ctrl-f` picks rows (fzf allows several with tab, the built-in list one at a time); an ID is not added twice. [config, test: tests/scope_picker.rs]
 - [x] The form keys are `tab`/`down` and `shift-tab`/`up` to move, `left`/`right` to cycle a choice, `space` to toggle a flag, `ctrl-f` to pick, `enter` to run, `esc` to go back to the palette or the view that opened it. [config]
 - [x] `shift-tab`/`up` move back and `left` cycles a choice backwards. [test: tests/chains_ui.rs]
@@ -297,32 +298,32 @@ Sources are marked:
 
 ## 14. History
 
-- [ ] Runs are kept between sessions per report, outside the report folder, under `history.dir` (default `$XDG_STATE_HOME/rpt-tui`, else `~/.local/state/rpt-tui`); a leading `~/` means home. [config]
-- [ ] A saved run keeps its command, values, times, exit status and coloured output; a later session reads it back; a run that cannot be read is skipped, counted, and kept. [test: tests/history_store.rs]
-- [ ] Each report has its own history named after its folder; runs are listed newest first; a finished run is dimmed after a restart. [test: tests/history_store.rs, tests/history_ui.rs]
-- [ ] Pruning keeps the newest `max_runs` runs younger than `max_days`, at startup and after each save; the defaults are `max_runs: 200`, `max_days: 30` and `max_transcript_mib: 10`. [config, test: tests/history_store.rs]
-- [ ] A transcript over the cap keeps its end from a line start and keeps the colour in force where it was cut. [config, test: tests/history_store.rs]
-- [ ] Recent commands are newest first, once each, up to fifty; remembered values are kept per chain and parameter. [test: tests/history_store.rs]
-- [ ] A remembered value fills the form in a later session; recently used commands lead the palette in a later session. [test: tests/history_ui.rs]
-- [ ] `x` deletes a finished run after a yes; `clear-history` empties it after a yes, leaving live runs and removing only the runs it counted. [test: tests/history_ui.rs]
-- [ ] `export-transcript` saves the selected run's output as plain text; it asks before overwriting, refuses a path inside the report, and says so with no run selected. [test: tests/history_ui.rs]
+- [x] Runs are kept between sessions per report, outside the report folder, under `history.dir` (default `$XDG_STATE_HOME/rpt-tui`, else `~/.local/state/rpt-tui`); a leading `~/` means home. [config]
+- [x] A saved run keeps its command, values, times, exit status and coloured output; a later session reads it back; a run that cannot be read is skipped, counted, and kept. [test: tests/history_store.rs]
+- [x] Each report has its own history named after its folder; runs are listed newest first; a finished run is dimmed after a restart. [test: tests/history_store.rs, tests/history_ui.rs]
+- [x] Pruning keeps the newest `max_runs` runs younger than `max_days`, at startup and after each save; the defaults are `max_runs: 200`, `max_days: 30` and `max_transcript_mib: 10`. [config, test: tests/history_store.rs]
+- [x] A transcript over the cap keeps its end from a line start and keeps the colour in force where it was cut. [config, test: tests/history_store.rs]
+- [x] Recent commands are newest first, once each, up to fifty; remembered values are kept per chain and parameter. [test: tests/history_store.rs]
+- [x] A remembered value fills the form in a later session; recently used commands lead the palette in a later session. [test: tests/history_ui.rs]
+- [x] `x` deletes a finished run after a yes; `clear-history` empties it after a yes, leaving live runs and removing only the runs it counted. [test: tests/history_ui.rs]
+- [x] `export-transcript` saves the selected run's output as plain text; it asks before overwriting, refuses a path inside the report, and says so with no run selected. [test: tests/history_ui.rs]
 - [ ] Pruning after a save keeps the taken-over run taken over. [test: tests/history_ui.rs]
-- [ ] With neither `HOME` nor `XDG_STATE_HOME`, history is off and a toast says so. [config]
-- [ ] A completed run is still listed when rpt-tui starts again. [test: tests/binary_pty.rs]
+- [x] With neither `HOME` nor `XDG_STATE_HOME`, history is off and a toast says so. [config]
+- [x] A completed run is still listed when rpt-tui starts again. [test: tests/binary_pty.rs]
 
 ## 15. Notifications
 
-- [ ] A run that ends while the user is not looking gets a toast and a "new" dot counted in the Runs title. [README]
-- [ ] A run that lasted at least `notify.after_secs` (default 30) and ended while unwatched (not on screen or terminal not focused) sends a desktop notification; a run killed by the user never notifies. [config, test: tests/notify_rules.rs]
-- [ ] `notify.desktop` uses OSC 9, or OSC 777 where that is the one that works; `notify.bell` rings the bell when asked; a chain's `notify` overrides the watching and duration rule. [config, test: tests/notify_rules.rs]
-- [ ] Toasts last four seconds for a normal end and ten for a failure naming the step; at most three stack, newest last. [test: tests/notify_ui.rs]
-- [ ] An in-view run raises no toast or dot; a long unwatched run notifies the desktop and rings when asked; short runs and `desktop: false` stay quiet. [test: tests/notify_ui.rs]
-- [ ] Unviewed dots stay until viewed and are counted in the title. [test: tests/notify_ui.rs]
-- [ ] A run in view notifies only while the terminal is unfocused. [test: tests/notify_ui.rs]
-- [ ] During raw takeover, notifications and toast time wait for takeover to end. [test: tests/notify_ui.rs]
-- [ ] `notify.command` runs through `bash -c` in the background, never as a run; its output is discarded and a failure produces a toast. [config]
-- [ ] The command gets `RUN_NAME`, `RUN_STATUS` (`ok`/`failed`), `RUN_EXIT` (exit code or 128+signal), `RUN_DURATION` in whole seconds, and `RPT_REPORT_DIR`. [config, test: tests/notify_rules.rs]
-- [ ] The message says how the run went; the command replaces the desktop notification. [config, test: tests/notify_rules.rs, tests/notify_ui.rs]
+- [x] A run that ends while the user is not looking gets a toast and a "new" dot counted in the Runs title. [README]
+- [x] A run that lasted at least `notify.after_secs` (default 30) and ended while unwatched (not on screen or terminal not focused) sends a desktop notification; a run killed by the user never notifies. [config, test: tests/notify_rules.rs]
+- [x] `notify.desktop` uses OSC 9, or OSC 777 where that is the one that works; `notify.bell` rings the bell when asked; a chain's `notify` overrides the watching and duration rule. [config, test: tests/notify_rules.rs]
+- [x] Toasts last four seconds for a normal end and ten for a failure naming the step; at most three stack, newest last. [test: tests/notify_ui.rs]
+- [x] An in-view run raises no toast or dot; a long unwatched run notifies the desktop and rings when asked; short runs and `desktop: false` stay quiet. [test: tests/notify_ui.rs]
+- [x] Unviewed dots stay until viewed and are counted in the title. [test: tests/notify_ui.rs]
+- [x] A run in view notifies only while the terminal is unfocused. [test: tests/notify_ui.rs]
+- [x] During raw takeover, notifications and toast time wait for takeover to end. [test: tests/notify_ui.rs]
+- [x] `notify.command` runs through `bash -c` in the background, never as a run; its output is discarded and a failure produces a toast. [config]
+- [x] The command gets `RUN_NAME`, `RUN_STATUS` (`ok`/`failed`), `RUN_EXIT` (exit code or 128+signal), `RUN_DURATION` in whole seconds, and `RPT_REPORT_DIR`. [config, test: tests/notify_rules.rs]
+- [x] The message says how the run went; the command replaces the desktop notification. [config, test: tests/notify_rules.rs, tests/notify_ui.rs]
 - [ ] Inside tmux, notifications need `set -g allow-passthrough on`; rpt-tui does not change tmux settings itself. [config]
 
 ## 16. Copying and mouse
@@ -343,13 +344,13 @@ Sources are marked:
 
 ## 18. Checkers
 
-- [ ] `c` in Findings runs checker plugins: plugins whose `--describe` has `roles: ["checker"]`, except `validate`. [README, config, test: tests/rpt_client.rs]
-- [ ] Each checker runs in the background as `rpt <name>` with no selection; its `problem` records join Problems named `<checker>/<rule>`, and a rule already named after the checker is not doubled. [config, test: tests/checker_problems.rs, tests/rpt_client.rs]
-- [ ] `checkers:` limits the set; a name that is not a checker gets a toast once plugins are listed; an empty list is a config error. [config, test: tests/checker_problems.rs]
-- [ ] Checker problems stay until the next `c`; a refresh after a run never runs checkers. [config, test: tests/checker_problems.rs]
-- [ ] A problem whose file changed after the check is dimmed and says why; a problem whose file is gone is stale; old problems from a checker that failed at the next `c` stay, dimmed as stale; a checker left out of `checkers:` is forgotten at the next `c`. [config, test: tests/checker_problems.rs]
-- [ ] A checker that fails (exit 2+, cannot start, or still runs after five minutes) gets a toast with the first line of its error output; non-record lines are skipped with a toast while the rest are kept. [config, test: tests/checker_problems.rs]
-- [ ] With no checker plugins, `c` says how a plugin becomes one. [test: tests/checker_problems.rs]
+- [x] `c` in Findings runs checker plugins: plugins whose `--describe` has `roles: ["checker"]`, except `validate`. [README, config, test: tests/rpt_client.rs]
+- [x] Each checker runs in the background as `rpt <name>` with no selection; its `problem` records join Problems named `<checker>/<rule>`, and a rule already named after the checker is not doubled. [config, test: tests/checker_problems.rs, tests/rpt_client.rs]
+- [x] `checkers:` limits the set; a name that is not a checker gets a toast once plugins are listed; an empty list is a config error. [config, test: tests/checker_problems.rs]
+- [x] Checker problems stay until the next `c`; a refresh after a run never runs checkers. [config, test: tests/checker_problems.rs]
+- [x] A problem whose file changed after the check is dimmed and says why; a problem whose file is gone is stale; old problems from a checker that failed at the next `c` stay, dimmed as stale; a checker left out of `checkers:` is forgotten at the next `c`. [config, test: tests/checker_problems.rs]
+- [x] A checker that fails (exit 2+, cannot start, or still runs after five minutes) gets a toast with the first line of its error output; non-record lines are skipped with a toast while the rest are kept. [config, test: tests/checker_problems.rs]
+- [x] With no checker plugins, `c` says how a plugin becomes one. [test: tests/checker_problems.rs]
 
 ## 19. Report data, rpt interoperability and compatibility
 

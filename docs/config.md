@@ -28,8 +28,8 @@ chains:
       - rpt finding add < "$RUN_TMP/scoped.jsonl"
 ```
 
-`history:`, `notify:`, `images:` and `checkers:` are read and validated, but
-their features arrive in step 10.5. `file_picker:` and `theme:` apply now.
+`history:`, `notify:`, `images:` and `checkers:` are described below.
+`file_picker:` and `theme:` apply now.
 
 ## Chains
 
@@ -47,7 +47,7 @@ such a chain is left out with a toast once `rpt help` lists them.
 | `ephemeral` | `true`: the run disappears when it ends |
 | `display` | `pane` (default) or `takeover` |
 | `takeover` | `emulated` (default) or `raw` |
-| `notify` | per-chain notification override (10.5) |
+| `notify` | `true` or `false`: override the global notification rule |
 
 A step is a line or `{ run: <line>, allow_failure: true }`. Steps run in order
 in one terminal in the report folder; with two or more, each gets a
@@ -124,6 +124,110 @@ The default is `fzf` when it is on `PATH`, else a built-in list that filters as
 you type. `file_picker:` is a command line that gets the matching files on
 stdin; its first stdout line is the value when it exits 0, and a failure leaves
 the field unchanged.
+
+## History
+
+Runs are kept between sessions, per report, outside the report folder. Each
+report has the same history folder in a later session, so finished runs stay
+in Runs, dimmed until selected.
+
+```yaml
+history:
+  dir: ~/.local/state/rpt-tui
+  max_runs: 200
+  max_days: 30
+  max_transcript_mib: 10
+```
+
+| Key | Value | Default |
+| --- | --- | --- |
+| `dir` | where history goes; a leading `~/` is your home | `$XDG_STATE_HOME/rpt-tui`, else `~/.local/state/rpt-tui` |
+| `max_runs` | runs kept per report | `200` |
+| `max_days` | days a run is kept | `30` |
+| `max_transcript_mib` | the last this many MiB of each run's output are kept | `10` |
+
+Each run's command, values, times, how it ended and its coloured output are
+kept. `remember: true` parameter values and the palette's recently used
+commands live here too. History is pruned at startup and after a run is saved.
+A transcript over the cap keeps its end from a line start and keeps the colour
+in force there. With neither `HOME` nor `XDG_STATE_HOME`, history is off and a
+toast says so.
+
+`r` reruns a finished run, including one from an earlier session: a chain opens
+its form with the values it used; a plugin or rpt command opens its argument
+line with the same text. `x` deletes a finished run after a yes.
+`clear-history` empties the runs this session listed after a yes, leaving live
+runs and another session's new runs. `export-transcript` asks for a path, never
+writes inside the report, and asks before overwriting.
+
+## Notifications
+
+A run that ends while you are not looking at it gets a toast and a "new" dot.
+It also asks for a desktop notification when it lasted at least `after_secs`
+and the terminal did not have focus; a run you kill never does.
+
+```yaml
+notify:
+  desktop: true
+  bell: false
+  after_secs: 30
+  command: null
+```
+
+| Key | Value | Default |
+| --- | --- | --- |
+| `desktop` | OSC 9, or OSC 777 where that is the one that works | `true` |
+| `bell` | ring the terminal bell | `false` |
+| `after_secs` | only runs this long notify; `0` means every unwatched run | `30` |
+| `command` | run this instead of the desktop notification | none |
+
+A chain's `notify: true` or `notify: false` overrides `after_secs` and watching;
+a killed run still never notifies. Inside tmux, passthrough must be on
+(`set -g allow-passthrough on`); rpt-tui does not change tmux settings.
+
+`notify.command` runs through `bash -c` in the background, never as a run. Its
+output is discarded and a failure becomes a toast. It gets `RUN_NAME`,
+`RUN_STATUS` (`ok` or `failed`), `RUN_EXIT` (the code, or 128 + the signal),
+`RUN_DURATION` in whole seconds, and `RPT_REPORT_DIR`. Toasts last four seconds,
+ten for a failure, and at most three stack with the newest last.
+
+## Images
+
+Every evidence image gets a caption: type, dimensions, size and modified time.
+Where a graphics protocol can be used, the image is drawn below it.
+
+```yaml
+images: auto   # auto (default), off, kitty, sixel or iterm2
+```
+
+`auto` uses kitty in kitty and Ghostty, iTerm2 in iTerm2 and WezTerm, and
+otherwise shows the caption. `kitty`, `sixel` and `iterm2` name the protocol;
+sixel cannot be recognised from the environment, so set it where needed.
+`off` shows captions only. rpt-tui reads the environment and never queries the
+terminal. Without a pixel size (`TIOCGWINSZ`), inside tmux or screen, or with no
+room, it shows only the caption. A file that does not decode draws no image.
+`reload-config` applies an `images:` change.
+
+## Checkers
+
+`c` in Findings or Problems runs the checker plugins over the report: plugins
+whose `--describe` has `"roles": ["checker"]`, except `validate`. Each runs in
+the background as `rpt <name>` with no selection; their `problem` records join
+Problems with the rule named `<checker>/<rule>`, and a rule already named after
+the checker is not doubled. A refresh after a run never runs checkers.
+
+```yaml
+checkers: [lint, secrets]   # only these; omit for every checker
+```
+
+A name that is not a checker plugin gets a toast once rpt lists its plugins. An
+empty `checkers:` list is a config error. Checker problems stay until the next
+`c`; a file changed since the check, or one that is gone, is shown as stale,
+and problems from a checker that failed at the next `c` stay with a stale note.
+A checker left out of `checkers:` is forgotten at the next `c`. A checker that
+fails (exit 2 or more, cannot start, or still runs after five minutes) gets a
+toast with the first line of its error output; non-record lines are skipped
+with a toast. With no checker plugins, `c` says how a plugin becomes one.
 
 ## Editing
 
