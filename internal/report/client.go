@@ -4,13 +4,16 @@
 package report
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/astr4liteEx/chainkit/record"
@@ -320,6 +323,84 @@ func (p Problem) IsError() bool { return p.Level == string(record.Error) }
 // Same reports whether two problems are the same rule at the same place.
 func (p Problem) Same(q Problem) bool {
 	return p.Path == q.Path && p.Line == q.Line && p.Rule == q.Rule && p.Level == q.Level && p.Message == q.Message
+}
+
+// CheckerResult is one checker plugin's run: its problems, skipped lines and
+// why it failed, if it did.
+type CheckerResult struct {
+	Problems []Problem
+	Stderr   string
+	Code     int
+	Skipped  int
+	TimedOut bool
+	Err      error
+}
+
+// Checker runs the checker plugin name as `rpt <name>` with no selection. A
+// line on stdout that is not a problem record is counted and left out. Exit
+// 0 and 1 are results; 2 and above, a missing binary or the deadline are
+// errors. It never writes to the report.
+func (c *Client) Checker(name string, timeout time.Duration) CheckerResult {
+	var out CheckerResult
+	if timeout <= 0 {
+		timeout = 5 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, c.Bin, name)
+	cmd.Dir = c.Root
+	cmd.Env = c.env(true)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	cmd.WaitDelay = time.Second
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		if cmd.Process == nil {
+			return nil
+		}
+		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+	if err := cmd.Start(); err != nil {
+		out.Err = &Error{Command: name, Reason: "could not run", Err: err}
+		return out
+	}
+	err := cmd.Wait()
+	out.Stderr = stderr.String()
+	out.Code = cmd.ProcessState.ExitCode()
+	if ctx.Err() != nil || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		out.TimedOut = true
+		out.Err = &Error{Command: name, TimedOut: true}
+		return out
+	}
+	for _, line := range strings.Split(strings.ReplaceAll(stdout.String(), "\r\n", "\n"), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var head struct {
+			Kind string `json:"kind"`
+		}
+		if json.Unmarshal([]byte(line), &head) != nil || head.Kind != record.KindProblem {
+			out.Skipped++
+			continue
+		}
+		var p sdk.Problem
+		if json.Unmarshal([]byte(line), &p) != nil {
+			out.Skipped++
+			continue
+		}
+		out.Problems = append(out.Problems, problemOf(p))
+	}
+	if err != nil {
+		if _, ok := err.(*exec.ExitError); !ok {
+			out.Err = &Error{Command: name, Reason: "could not run", Err: err}
+			return out
+		}
+	}
+	if out.Code >= 2 {
+		out.Err = &Error{Command: name, Code: out.Code, Stderr: out.Stderr}
+	}
+	return out
 }
 
 // Snapshot is the report as rpt read it in one refresh.

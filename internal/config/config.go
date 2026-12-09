@@ -807,6 +807,18 @@ func positive(n *yaml.Node) (int, bool) {
 	return v, true
 }
 
+// nonNegative is a whole number that may be zero, as notify.after_secs can.
+func nonNegative(n *yaml.Node) (int, bool) {
+	if n.Kind != yaml.ScalarNode || n.Tag != "!!int" {
+		return 0, false
+	}
+	var v int
+	if _, err := fmt.Sscanf(n.Value, "%d", &v); err != nil || v < 0 || v != 0 && n.Value[0] == '-' {
+		return 0, false
+	}
+	return v, true
+}
+
 func loadTheme(value *yaml.Node, cfg *Config) {
 	if isNull(value) {
 		return
@@ -867,7 +879,7 @@ func loadNotify(value *yaml.Node, cfg *Config) {
 				cfg.Notify.Bell = v.Value == "true"
 			}
 		case "after_secs":
-			n, ok := positive(v)
+			n, ok := nonNegative(v)
 			if !ok {
 				why = "not a whole number of seconds"
 				break

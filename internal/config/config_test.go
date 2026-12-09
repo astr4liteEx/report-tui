@@ -269,3 +269,17 @@ func TestWholeConfigExampleInDocsLoadsCleanly(t *testing.T) {
 		t.Fatalf("chains = %+v", cfg.Chains)
 	}
 }
+
+func TestNotifyAfterSecsMayBeZero(t *testing.T) {
+	cfg := Load("notify: { after_secs: 0, bell: true }\n")
+	if len(cfg.Errors) != 0 || cfg.Notify.AfterSecs != 0 || !cfg.Notify.Bell {
+		t.Fatalf("notify = %+v, errors = %v", cfg.Notify, cfg.Errors)
+	}
+}
+
+func TestAnEmptyCheckersListIsAConfigError(t *testing.T) {
+	cfg := Load("checkers: []\n")
+	if cfg.CheckersSet || len(cfg.Errors) != 1 {
+		t.Fatalf("checkers set=%v errors=%v", cfg.CheckersSet, cfg.Errors)
+	}
+}
