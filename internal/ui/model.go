@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/rpt-tui/internal/terminal"
+	"github.com/charmbracelet/colorprofile"
 	xterm "github.com/charmbracelet/x/term"
 )
 
@@ -88,9 +89,14 @@ func (m *Model) Run() error {
 	}
 	defer restore()
 	w, h := m.initialSize()
+	// The terminal's Fd is its input pipe, not a TTY, so Bubble Tea would
+	// detect NoTTY from it and strip every colour. Detect from the real
+	// stdout instead, while still writing through the terminal's gate.
+	profile := colorprofile.Detect(os.Stdout, os.Environ())
 	p := tea.NewProgram(m,
 		tea.WithInput(m.Term),
 		tea.WithOutput(m.Term),
+		tea.WithColorProfile(profile),
 		tea.WithWindowSize(w, h),
 	)
 	go m.Term.Pump()

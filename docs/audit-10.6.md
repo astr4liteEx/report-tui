@@ -53,6 +53,15 @@ listed below.
   `TestPruneAfterASaveKeepsTheTakenOverRun`.
 - **tmux notification instructions are documented and tested.** Test:
   `TestDesktopNotificationsWrapForTmuxAndTheDocsSayWhy`.
+- **Colour reaches the terminal again.** Bubble Tea 2.2.0 detected the colour
+  profile from `m.Term`'s `Fd`, which is the input pipe, so it chose NoTTY and
+  stripped all SGR. `Model.Run` now passes
+  `tea.WithColorProfile(colorprofile.Detect(os.Stdout, os.Environ()))`, keeping
+  `tea.WithOutput(m.Term)` and the transcript gate. `NO_COLOR`, `TERM` and
+  `COLORTERM` are still respected. A PTY test runs the model on an invented
+  report and requires colour SGR with a colour TERM and none under `NO_COLOR`,
+  for both the default charm and terminal themes. Test:
+  `TestColoursReachTheRealTerminal`.
 
 ## Missing: write-chain end-to-end round-trips
 
