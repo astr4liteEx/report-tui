@@ -154,7 +154,7 @@ func (a *App) homeView() string {
 		if a.current == ViewScope {
 			main = a.panel(a.scopeTitle(), a.focus == tui.PanelScope, leftW, mainH, a.scopeRows(mainH-2, leftW-4))
 		} else {
-			main = a.panel("Evidence", a.focus == tui.PanelEvidence, leftW, mainH, a.evidenceRows(mainH-2, leftW-4))
+			main = a.panelBottom("Evidence", a.evidenceCountsText(), a.focus == tui.PanelEvidence, leftW, mainH, a.evidenceRows(mainH-2, leftW-4))
 		}
 		left = append(left, strings.Split(main, "\n")...)
 		left = append(left, strings.Split(a.panel("Runs", a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
@@ -267,6 +267,11 @@ func (a *App) footerLine(width int) string {
 
 // panel draws a rounded panel with a title and already-styled content.
 func (a *App) panel(title string, focused bool, w, h int, lines []string) string {
+	return a.panelBottom(title, "", focused, w, h, lines)
+}
+
+// panelBottom draws a panel with a faint line in its bottom border.
+func (a *App) panelBottom(title, bottomText string, focused bool, w, h int, lines []string) string {
 	w = max(4, w)
 	h = max(3, h)
 	inner := w - 2
@@ -286,6 +291,13 @@ func (a *App) panel(title string, focused bool, w, h int, lines []string) string
 	}
 	top = termCut(top, w-1) + "╮"
 	bottom := "╰" + strings.Repeat("─", max(inner, 0)) + "╯"
+	if bottomText != "" {
+		label := " " + bottomText + " "
+		label = termCut(label, max(inner-2, 1))
+		left := "╰─" + a.Theme.Muted(label)
+		pad := max(0, w-termWidth(left)-1)
+		bottom = left + strings.Repeat("─", pad) + "╯"
+	}
 	var b strings.Builder
 	b.WriteString(border.Render(top))
 	b.WriteByte('\n')
@@ -333,6 +345,18 @@ func (a *App) selectedRow(text string, width int) string {
 		text += strings.Repeat(" ", width-ansi.StringWidth(text))
 	}
 	return a.Theme.Selected().Render(text)
+}
+
+func (a *App) evidenceCountsText() string {
+	files, missing, orphans := a.Report.EvidenceCounts()
+	title := fmt.Sprintf("%d %s", files, plural(files, "file"))
+	if missing > 0 {
+		title += fmt.Sprintf(" · %d missing", missing)
+	}
+	if orphans > 0 {
+		title += fmt.Sprintf(" · %d %s", orphans, plural(orphans, "orphan"))
+	}
+	return title
 }
 
 func (a *App) scopeTitle() string {

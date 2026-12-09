@@ -1,0 +1,24 @@
+ rpt-tui   1 Findings  2 Pages  3 Scope  4 Evidence   3 findings  1 error  1 warning   /report
+╭─ Evidence ─────────────────────────────╮╭─ evidence/notes.txt ───────────────────────────────────╮
+│ F-003 ● critical SQL injection in log… ││ text   18 B   modified <time>                │
+│   ✔ evidence/login.png                 ││                                                        │
+│ F-002 ● high Weak TLS configuration    ││ Referenced by                                          │
+│   ✘ evidence/gone.png                  ││  F-001  frontmatter                                    │
+│   ✘ ../../away.png                     ││                                                        │
+│ F-001 ● low Reflected XSS in search    ││ line one                                               │
+│ ▌  ✔ evidence/notes.txt                ││ line two                                               │
+│   ✔ evidence/login.png                 ││                                                        │
+│ P-002 Methodology                      ││                                                        │
+│   ✔ evidence/nmap.txt                  ││                                                        │
+│ orphans                                ││                                                        │
+│   ⚠ evidence/old-scan.txt              ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+╰─ 6 files · 2 missing · 1 orphan ───────╯│                                                        │
+╭─ Runs ─────────────────────────────────╮│                                                        │
+│ No runs yet.                           ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+╰────────────────────────────────────────╯╰────────────────────────────────────────────────────────╯
+ enter open · v validate · j/k move · tab focus · q quit

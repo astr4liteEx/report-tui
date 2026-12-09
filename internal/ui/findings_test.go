@@ -3,6 +3,7 @@ package ui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
@@ -208,4 +209,31 @@ func lastLine(s string) string {
 		return ""
 	}
 	return lines[len(lines)-1]
+}
+
+func TestARunGetsTheSelectedFindingVariables(t *testing.T) {
+	f := newFixture(t)
+	e, err := f.app.Launch("show", []string{"sh", "-c", `echo "id=$RPT_FINDING_ID line=$RPT_FINDING_LINE rev=$RPT_FINDING_REV file=$(basename "$RPT_FINDING_FILE")"; sleep 1`}, Pane())
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := waitContents(t, f.app, e, "id=", 5*time.Second)
+	if !strings.Contains(out, "id=F-003 line=1 rev=rev3 file=sqli-login.md") {
+		t.Fatalf("finding variables: %q", out)
+	}
+	e.Run.Kill()
+}
+
+func TestARunGetsOnlyTheSelectedKindVariables(t *testing.T) {
+	f := newFixture(t)
+	sendKey(f.app, tea.KeyTab) // Problems
+	e, err := f.app.Launch("show", []string{"sh", "-c", `echo "p=${RPT_PROBLEM_FILE:+set} f=${RPT_FINDING_ID-unset} line=$RPT_PROBLEM_LINE"; sleep 1`}, Pane())
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := waitContents(t, f.app, e, "p=", 5*time.Second)
+	if !strings.Contains(out, "p=set f=unset line=5") {
+		t.Fatalf("problem variables: %q", out)
+	}
+	e.Run.Kill()
 }

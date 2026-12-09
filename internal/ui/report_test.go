@@ -90,7 +90,9 @@ func fixtureSnapshot() report.Snapshot {
 	evidence := []sdk.Evidence{
 		{Kind: "evidence", Finding: "F-003", Ref: "evidence/login.png", Path: "findings/evidence/login.png", File: "file", Source: "body", Image: true, Exists: true},
 		{Kind: "evidence", Finding: "F-001", Ref: "evidence/notes.txt", Path: "findings/evidence/notes.txt", File: "file", Source: "frontmatter", Exists: true},
+		{Kind: "evidence", Finding: "F-001", Ref: "evidence/login.png", Path: "findings/evidence/login.png", File: "file", Source: "body", Image: true, Exists: true},
 		{Kind: "evidence", Finding: "F-002", Ref: "evidence/gone.png", Path: "findings/evidence/gone.png", File: "file", Exists: false},
+		{Kind: "evidence", Finding: "F-002", Ref: "../../away.png", Exists: false},
 		{Kind: "evidence", Page: "P-002", Ref: "evidence/nmap.txt", Path: "pages/evidence/nmap.txt", File: "file", Source: "frontmatter", Exists: true},
 		{Kind: "evidence", Ref: "evidence/old-scan.txt", Path: "findings/evidence/old-scan.txt", File: "file", Exists: true},
 	}
@@ -115,7 +117,8 @@ func newFixture(t *testing.T) fixture {
 	write(root, "findings/evidence/old-scan.txt", "stale\n")
 	writePNG(t, filepath.Join(root, "findings/evidence/login.png"))
 	snap := fixtureSnapshot()
-	for _, e := range snap.Evidence {
+	for i := range snap.Evidence {
+		e := &snap.Evidence[i]
 		switch e.Ref {
 		case "evidence/login.png":
 			e.File = filepath.Join(root, "findings/evidence/login.png")
@@ -127,11 +130,8 @@ func newFixture(t *testing.T) fixture {
 			e.File = filepath.Join(root, "findings/evidence/old-scan.txt")
 		case "evidence/gone.png":
 			e.File = filepath.Join(root, "findings/evidence/gone.png")
-		}
-		for i := range snap.Evidence {
-			if snap.Evidence[i].Ref == e.Ref {
-				snap.Evidence[i] = e
-			}
+		case "../../away.png":
+			e.File = ""
 		}
 	}
 	view := report.Load(root, snap)
