@@ -71,6 +71,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *Model) View() tea.View {
 	v := tea.NewView(m.App.View())
 	v.AltScreen = true
+	v.MouseMode = m.App.MouseMode()
 	return v
 }
 

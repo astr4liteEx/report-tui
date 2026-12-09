@@ -854,3 +854,49 @@ func TestTheFilePickerOffersASymlink(t *testing.T) {
 		t.Fatalf("symlink missing from %v", matchingFiles(f.root, "*.txt"))
 	}
 }
+
+func TestMouseIsOnOnlyWhileTheRunHasKeysAndAsked(t *testing.T) {
+	f := newFixture(t)
+	quiet, err := f.app.Launch("quiet", []string{"sh", "-c", `sleep 30`}, Pane())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if quiet.Run.WantsMouse() {
+		t.Fatal("a run that never asked wants the mouse")
+	}
+	if got := f.app.MouseMode(); got != tea.MouseModeNone {
+		t.Fatalf("quiet mouse mode = %v", got)
+	}
+	e, err := f.app.Launch("mouse", []string{"sh", "-c", `printf '\033[?1002;1006h'; sleep 30`}, Pane())
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for !e.Run.WantsMouse() && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := f.app.MouseMode(); got != tea.MouseModeCellMotion {
+		t.Fatalf("mouse mode with the keys = %v", got)
+	}
+	f.app.LeaveRun()
+	if got := f.app.MouseMode(); got != tea.MouseModeNone {
+		t.Fatalf("mouse mode after leaving the run = %v", got)
+	}
+	quiet.Run.Kill()
+	e.Run.Kill()
+}
+
+func TestARunIsToldTheThemesForegroundAndBackground(t *testing.T) {
+	f := newFixture(t)
+	f.app.Profile = tui.ProfileTrue
+	writeConfig(t, f, "theme: light\n")
+	e, err := f.app.Launch("fg", []string{"bash", "-c",
+		`printf '\033]10;?\033\\'; IFS= read -r -d $'\033' one; printf 'FG:%s\n' "$one"`}, Pane())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e = waitFinished(t, f.app, e, 5*time.Second)
+	if out := e.Run.PlainTranscript(); !strings.Contains(out, "]10;rgb:2a2a/2a2a/3a3a") {
+		t.Fatalf("foreground reply = %q", out)
+	}
+}

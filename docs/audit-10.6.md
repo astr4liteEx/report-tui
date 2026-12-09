@@ -43,6 +43,10 @@ listed below.
   `TestRenderTableWrapsCellsInANarrowPreview`.
 - **Evidence sizes use the Rust rounding** (`10 KiB`, `1.0 MiB`). Test:
   `TestEvidenceSizesRoundIntoTheNextUnit`.
+- **The real terminal's mouse is enabled only while a run that asked for it
+  has the keys**, and forwarded coordinates are relative to the current right
+  pane rather than a fixed origin. Test:
+  `TestMouseIsOnOnlyWhileTheRunHasKeysAndAsked`.
 - **Checker refreshes never rerun checkers and checkers get no selection.**
   Test: `TestCheckersSeeNoSelectionAndARefreshDoesNotRerunThem`.
 - **Pruning after a save keeps a taken-over run taken over.** Test:

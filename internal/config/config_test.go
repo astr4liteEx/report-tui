@@ -329,3 +329,17 @@ func TestAChainNamedLikeAnRptCommandIsDropped(t *testing.T) {
 		t.Fatalf("chains = %+v, errors = %v", cfg.Chains, cfg.Errors)
 	}
 }
+
+func TestSetThemeAddsAThemeWhenTheFileHasNone(t *testing.T) {
+	got, ok := SetTheme("# keep\nkeys: {help: f1}\n", "light")
+	if !ok || !strings.Contains(got, "# keep") || !strings.HasSuffix(got, "theme: light\n") {
+		t.Fatalf("SetTheme = %q, %v", got, ok)
+	}
+}
+
+func TestARptNamedChainLoadsUntilCommandsAreKnown(t *testing.T) {
+	cfg := Load("chains:\n  finding:\n    steps: ['echo mine']\n")
+	if len(cfg.Errors) != 0 || len(cfg.Chains) != 1 || cfg.Chains[0].Name != "finding" {
+		t.Fatalf("chains = %+v, errors = %v", cfg.Chains, cfg.Errors)
+	}
+}

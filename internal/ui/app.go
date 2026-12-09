@@ -798,6 +798,23 @@ func (a *App) LeaveRun() {
 	a.Runs.Keys = false
 }
 
+// MouseMode is the real terminal's mouse mode: only a run that has the keys
+// and asked for the mouse gets it, so the terminal keeps its own selection
+// everywhere else.
+func (a *App) MouseMode() tea.MouseMode {
+	target := a.Runs.KeyTarget()
+	if target == nil || !target.Run.WantsMouse() {
+		return tea.MouseModeNone
+	}
+	switch target.Run.Modes().Mouse() {
+	case run.MouseAnyMotion:
+		return tea.MouseModeAllMotion
+	case run.MousePress, run.MousePressRelease, run.MouseButtonMotion:
+		return tea.MouseModeCellMotion
+	}
+	return tea.MouseModeNone
+}
+
 // HandleMouse forwards a mouse event to the run that has the keys.
 func (a *App) HandleMouse(msg tea.MouseMsg) {
 	target := a.Runs.KeyTarget()
@@ -806,7 +823,9 @@ func (a *App) HandleMouse(msg tea.MouseMsg) {
 	}
 	origin := run.Point{X: 0, Y: 0}
 	if a.Runs.TakeoverID == 0 {
-		origin = run.Point{X: 23, Y: 2}
+		// The right pane's content starts after the left column, the panel
+		// border and its one-cell padding, under the header and top border.
+		origin = run.Point{X: a.leftWidth() + 2, Y: 2}
 	}
 	target.Run.SendMouse(msg, origin)
 }
