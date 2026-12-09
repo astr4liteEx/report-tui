@@ -1,0 +1,134 @@
+# Configuring rpt-tui
+
+The config lives at `$XDG_CONFIG_HOME/rpt-tui/config.yaml`, else
+`~/.config/rpt-tui/config.yaml`. Every key is optional and a missing file
+means the defaults. A mistake never stops startup: it is a toast, the setting
+keeps its default and a broken chain is left out until it is fixed. Only
+`true` and `false` are booleans (YAML 1.2); `yes` and `no` are words, as a
+choice like `[yes, no]` wants.
+
+```yaml
+theme: light
+file_picker: "fzf --height 100%"
+keys:
+  palette: [":", ctrl-k]
+history: { max_runs: 200, max_days: 30, max_transcript_mib: 10 }
+notify: { desktop: true, bell: false, after_secs: 30, command: null }
+images: auto
+chains:
+  import-nessus:
+    description: Parse a Nessus scan, match scope, add findings
+    key: ctrl-n
+    params:
+      SCAN:   { kind: file, glob: "*.nessus", remember: true }
+      STRICT: { kind: choice, options: [yes, no], default: no }
+    steps:
+      - rpt parse-nessus "$SCAN" > "$RUN_TMP/records.jsonl"
+      - rpt scope match < "$RUN_TMP/records.jsonl" > "$RUN_TMP/scoped.jsonl"
+      - rpt finding add < "$RUN_TMP/scoped.jsonl"
+```
+
+`history:`, `notify:`, `images:` and `checkers:` are read and validated, but
+their features arrive in step 10.5. `file_picker:` and `theme:` apply now.
+
+## Chains
+
+`chains:` holds commands keyed by name, in palette order. A name is lowercase
+letters, digits and hyphens. It may not be an rpt built-in or a plugin name;
+such a chain is left out with a toast once `rpt help` lists them.
+
+| Key | Value |
+| --- | --- |
+| `steps` | **required**: shell lines run by `bash -o pipefail -c` |
+| `description` | shown in the palette and help |
+| `key` | a hotkey that runs it from anywhere |
+| `params` | values asked for in a form first |
+| `needs` | `finding`, `problem`, `page` or `any` |
+| `ephemeral` | `true`: the run disappears when it ends |
+| `display` | `pane` (default) or `takeover` |
+| `takeover` | `emulated` (default) or `raw` |
+| `notify` | per-chain notification override (10.5) |
+
+A step is a line or `{ run: <line>, allow_failure: true }`. Steps run in order
+in one terminal in the report folder; with two or more, each gets a
+`── step N/M: <line>` header. The chain stops at the first failure and is
+marked `✘ step N: <code>`; an allowed failure prints
+`── step N/M failed (<code>), continuing`. `rpt` in a step is the rpt rpt-tui
+uses. Parameters reach the steps as environment variables; `RUN_TMP` is a
+scratch folder deleted when the run ends.
+
+`chains.d/*.yaml` and `*.yml` beside the config add chains in file-name order
+after `config.yaml`. Each holds only a `chains:` map. `config.yaml`'s chain
+wins a name clash, even a broken one, then the earlier file. Only
+`config.yaml` can replace `edit`; included hotkeys that clash or do not parse
+are dropped with a toast.
+
+### Parameters
+
+A parameter name is letters, digits and `_`, not starting with a digit. Kinds
+are `text`, `file`, `scope`, `choice` and `flag`. `glob` belongs to `file`:
+without `/` it matches file names at any depth, with `/` the path from the
+report folder. A `choice` needs `options` and its default must be one of them;
+a `flag` is `yes` or `no` and starts at `no`. A parameter is required unless it
+has a default or `optional: true`.
+
+The form keys: `tab`/`down` and `shift-tab`/`up` move, `left`/`right` cycle a
+choice, `space` toggles a flag, `ctrl-f` picks a file or scope rows, `enter`
+runs and `esc` goes back. A `scope` value holds IDs separated by `, `; picked
+IDs are not added twice.
+
+### Built-in chains
+
+`new-finding`, `set-severity`, `remove-finding`, `new-page`, `remove-page`,
+`add-scope`, `remove-scope`, `add-evidence` and `prune-evidence` change the
+report through rpt and are on the views' keys. Deletions ask first. The chains
+that change a selected finding, page or scope row pass `--if-rev`, so rpt
+refuses a write if it changed since it was read. A `config.yaml` chain of one of
+these names replaces it and keeps the view key; its own `key:` also works.
+
+## Keys
+
+`keys:` binds an action to one key, a list, or `null` to unbind it. Notation:
+single characters are case-sensitive; named keys are `enter`, `esc`, `tab`,
+`shift-tab`, `space`, `backspace`, `up`, `down`, `left`, `right`, `home`,
+`end`, `pgup`, `pgdn` and `f1`–`f12`; modifiers join with `-` (`ctrl-n`,
+`alt-i`).
+
+A chain hotkey works in every panel and may not take a key an action or panel
+uses. Clashes and unreadable keys open the key guide at startup, one problem at
+a time; rebind or unbind either side and the fix is saved to `config.yaml`.
+`esc` skips a problem for the session (the action keeps its default, the chain
+loses its hotkey), and `fix-keys` in the palette opens the guide again. Press
+`?` for every key as currently bound, grouped by context; changes are marked
+`*`.
+
+## Themes
+
+`theme:` is `charm` (default), `terminal` (the terminal's own colours), `light`,
+or a map with `base`, `colors`, `severity` and `severity_scale`. A theme file
+`themes/<name>.yaml` beside the config is selected by name and may build on
+another theme. Built-in names are reserved. Tokens are `bg`, `surface`, `text`,
+`muted`, `border`, `border_focus`, `border_run`, `accent`, `ok`, `warn` and
+`err`. Colours are `#rrggbb`, one of the 16 names, an index `0`–`255`, or
+`default`.
+
+`theme` in the palette previews each theme live: `enter` keeps it and writes
+only the `theme:` line (or its `base:` when it is a map), preserving comments;
+`esc` restores the previous theme. With `NO_COLOR` set or `TERM=dumb`, every
+theme draws in default colours; the selection stays reverse video and critical
+and high stay bold. Runs are told the theme's text and background.
+
+## The file picker
+
+The default is `fzf` when it is on `PATH`, else a built-in list that filters as
+you type. `file_picker:` is a command line that gets the matching files on
+stdin; its first stdout line is the value when it exits 0, and a failure leaves
+the field unchanged.
+
+## Editing
+
+`e` opens the selected finding, problem (at its line), page (at its body or
+scrolled heading) or scope row in `$VISUAL`, else `$EDITOR`, else the first of
+`nvim`, `vim`, `vi` and `nano`. A text evidence file opens too; an image is
+refused. A failed editor is a toast with its exit code. A `config.yaml` chain
+named `edit` replaces the built-in for findings and problems.
