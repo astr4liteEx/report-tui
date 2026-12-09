@@ -1,12 +1,12 @@
 # rpt-tui behaviour checklist
 
 This is the behaviour contract for the Go rewrite of `rpt-tui`. It was taken
-from the Rust implementation as it stood at v0.2.0: `README.md`,
-`docs/config.md`, and the test suite (490 integration tests in `tests/` and 9
-inline unit tests in `src/`). Every item below is deliberately observable
-behaviour, not a Rust implementation detail. Use it as the acceptance list for
-steps 10.2–10.6; an unchecked box means the Go version has not yet been shown
-to behave the same way.
+from the Rust implementation at commit `b76a036` (Cargo version 0.2.0):
+`README.md`, `docs/config.md`, and the test suite (490 integration tests in
+`tests/` and 9 inline unit tests in `src/`). Every item below is deliberately
+observable behaviour, not a Rust implementation detail. Use it as the
+acceptance list for steps 10.2–10.6; an unchecked box means the Go version has
+not yet been shown to behave the same way.
 
 Sources are marked:
 
