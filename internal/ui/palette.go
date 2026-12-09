@@ -27,12 +27,9 @@ var unlistedActions = map[tui.Action]bool{
 	tui.ActionLeaveRun: true, tui.ActionToggleTakeover: true,
 }
 
-// notImplemented are actions whose features arrive in 10.5; they keep their
-// keys but get no palette row.
-var notImplemented = map[tui.Action]bool{
-	tui.ActionCheck: true, tui.ActionRerun: true, tui.ActionClearHistory: true,
-	tui.ActionExport: true,
-}
+// notImplemented is empty now that history, checkers and export act; it
+// stays as the place to name an action whose feature is not ready yet.
+var notImplemented = map[tui.Action]bool{}
 
 func (a *App) openPalette() {
 	a.Palette = &paletteState{P: tui.Palette{Prefix: "rpt"}}
@@ -448,7 +445,7 @@ func (a *App) paletteChoose(rows []tui.Row) {
 		a.chooseChain(c, nil)
 	case tui.PluginKind, tui.RptKind:
 		a.Palette = nil
-		a.runLine(entry.ID(), "rpt "+entry.Name, entry.Kind == tui.PluginKind)
+		a.runLine(entry.ID(), "rpt "+entry.Name, entry.Name, "")
 	case tui.TUIActionKind:
 		a.Palette = nil
 		a.act(tui.Action(entry.Name))
@@ -464,8 +461,10 @@ func (a *App) argsKey(msg tea.KeyPressMsg) {
 		a.Palette.Args = nil
 	case tea.KeyEnter:
 		id := args.Entry.ID()
+		text := args.Text
+		name := args.Entry.Name
 		a.Palette = nil
-		a.runLine(id, args.Command(), args.Entry.Kind == tui.PluginKind)
+		a.runLine(id, args.Command(), name, text)
 	case tea.KeyBackspace:
 		r := []rune(args.Text)
 		if len(r) > 0 {

@@ -101,6 +101,7 @@ func (a *App) pollCommands() bool {
 		if len(a.fixableTroubles()) > 0 {
 			a.openGuide()
 		}
+		a.warnCheckers()
 		return true
 	default:
 		return false

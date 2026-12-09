@@ -98,6 +98,9 @@ func (a *App) setFocus(panel tui.Panel) {
 	if e := a.Runs.Selected(); e != nil {
 		e.Expanded = false
 	}
+	if panel == tui.PanelRuns {
+		a.Runs.Seen()
+	}
 }
 
 // focusStep moves tab focus around the current view's panels.
@@ -142,6 +145,7 @@ func (a *App) move(delta int) {
 	}
 	if a.focus == tui.PanelRuns {
 		a.Runs.List.Move(delta)
+		a.Runs.Seen()
 		a.resetExpanded()
 		return
 	}
@@ -165,6 +169,7 @@ func (a *App) moveTo(i int) {
 		} else {
 			a.Runs.List.Bottom()
 		}
+		a.Runs.Seen()
 		a.resetExpanded()
 		return
 	}
@@ -352,6 +357,8 @@ func (a *App) refresh() {
 		evidence = e.Owner + "\x00" + e.Shown
 	}
 	a.Report = report.Load(a.Root, a.Client.Snapshot())
+	a.baseProblems = append([]report.Problem(nil), a.Report.Problems...)
+	a.mergeProblems()
 	a.clampSelections()
 	if finding != "" {
 		for i, f := range a.Report.Findings {

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/rpt-tui/internal/run"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -44,6 +45,7 @@ func (a *App) bodyHeight() int {
 	if a.toast != "" {
 		extra++
 	}
+	extra += len(a.Notices)
 	return max(3, a.Height-1-extra-1)
 }
 
@@ -108,6 +110,7 @@ func (a *App) headerLines(width int) []string {
 	if a.toast != "" {
 		out = append(out, cut(a.Theme.Error(" ⚠ "+a.toast), width))
 	}
+	out = append(out, a.noticeLines(width)...)
 	return out
 }
 
@@ -150,7 +153,7 @@ func (a *App) homeView() string {
 		}
 		left = append(left, strings.Split(main, "\n")...)
 		left = append(left, strings.Split(a.panel("Problems", a.focus == tui.PanelProblems, leftW, probH, a.problemRows(probH-2, leftW-4)), "\n")...)
-		left = append(left, strings.Split(a.panel("Runs", a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
 	default:
 		mainH := max(3, bodyH-runsH)
 		var main string
@@ -160,7 +163,7 @@ func (a *App) homeView() string {
 			main = a.panelBottom("Evidence", a.evidenceCountsText(), a.focus == tui.PanelEvidence, leftW, mainH, a.evidenceRows(mainH-2, leftW-4))
 		}
 		left = append(left, strings.Split(main, "\n")...)
-		left = append(left, strings.Split(a.panel("Runs", a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == tui.PanelRuns, leftW, runsH, a.runRows(runsH-2, leftW-4)), "\n")...)
 	}
 
 	if a.focus == tui.PanelRuns {
@@ -229,19 +232,36 @@ func (a *App) previewPanel(width, height int, full bool) string {
 
 func (a *App) runPanel(width, height int) string {
 	e := a.Runs.Selected()
-	if e == nil || e.Run == nil {
+	if e == nil {
 		return a.panel("Run", a.focus == tui.PanelRuns, width, height, []string{a.Theme.Muted("No run selected.")})
 	}
-	raw := strings.Split(strings.TrimRight(e.Run.Render(), "\n"), "\n")
+	text := a.transcriptOf(e)
+	if e.Run != nil {
+		text = e.Run.Render()
+	} else {
+		text = run.Plain(text)
+	}
+	raw := strings.Split(strings.TrimRight(text, "\n"), "\n")
 	var lines []string
 	for _, line := range raw {
 		lines = append(lines, line)
 	}
-	title := e.Label + "  " + MarkOf(e).Text
+	if len(lines) == 0 || len(lines) == 1 && lines[0] == "" {
+		lines = []string{a.Theme.Muted("No output.")}
+	}
+	if e.Run == nil {
+		if inner := height - 2; inner > 0 && len(lines) > inner {
+			lines = lines[len(lines)-inner:]
+		}
+	}
+	title := a.runPaneTitle(e)
 	return a.panel(title, a.focus == tui.PanelRuns, width, height, lines)
 }
 
 func (a *App) footerLine(width int) string {
+	if a.Export != nil {
+		return cut(a.Theme.Accent("export to "+a.Export.Text+" · enter save · esc cancel"), width)
+	}
 	if p := a.ConfirmPrompt(); p != "" {
 		return cut(a.Theme.Error(p), width)
 	}
@@ -281,7 +301,7 @@ func (a *App) footerLine(width int) string {
 		if e := a.Runs.Selected(); e == nil || e.IsLive() {
 			hints = []string{"enter keys", "f takeover", "x kill", "tab focus", "q quit"}
 		} else {
-			hints = []string{"enter open", "x delete", "tab focus", "q quit"}
+			hints = []string{"enter open", "r rerun", "x delete", "tab focus", "q quit"}
 		}
 	}
 	return cut(a.Theme.Muted(" "+strings.Join(hints, " · ")), width)
@@ -369,6 +389,17 @@ func (a *App) selectedRow(text string, width int) string {
 	return a.Theme.Selected().Render(text)
 }
 
+func (a *App) runsTitle() string {
+	title := "Runs"
+	if n := a.Runs.NewCount(); n > 0 {
+		title += fmt.Sprintf(" · %d new", n)
+	}
+	if n := a.Runs.FailedNewCount(); n > 0 {
+		title += fmt.Sprintf(" · %d ✘", n)
+	}
+	return title
+}
+
 func (a *App) evidenceCountsText() string {
 	files, missing, orphans := a.Report.EvidenceCounts()
 	title := fmt.Sprintf("%d %s", files, plural(files, "file"))
@@ -430,6 +461,9 @@ func (a *App) problemRows(height, width int) []string {
 		room := max(1, width-termWidth(mark)-termWidth(loc)-5)
 		msg := termCut(p.Rule+": "+p.Message, room)
 		line := mark + " " + a.Theme.Paint(tui.TokenText, msg) + "  " + a.Theme.Muted(loc)
+		if p.Stale != "" {
+			line = a.Theme.Faint(termCut("stale  "+p.Rule+": "+p.Message+"  "+loc, width))
+		}
 		if i == a.problemsSel {
 			line = a.selectedRow(line, width)
 		}
@@ -449,6 +483,14 @@ func (a *App) runRows(height, width int) []string {
 	for i := start; i < start+count; i++ {
 		item := items[i]
 		line := item.State + " " + item.Meta + " " + item.Title
+		if e, ok := item.Data.(*Entry); ok {
+			if e.New {
+				line = "● " + line
+			}
+			if e.Earlier {
+				line = a.Theme.Faint(line)
+			}
+		}
 		if i == cursor {
 			line = a.selectedRow(line, width)
 		}
@@ -498,10 +540,10 @@ func (a *App) transcriptView(e *Entry) string {
 }
 
 func (a *App) transcriptLines(e *Entry) []string {
-	if e == nil || e.Run == nil {
+	if e == nil {
 		return nil
 	}
-	text := strings.TrimRight(e.Run.PlainTranscript(), "\n")
+	text := strings.TrimRight(run.Plain(a.transcriptOf(e)), "\n")
 	if text == "" {
 		return []string{"(no output)"}
 	}

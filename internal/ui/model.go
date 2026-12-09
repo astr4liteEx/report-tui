@@ -36,6 +36,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.App.SetSize(v.Width, v.Height)
 		return m, nil
+	case tea.FocusMsg:
+		m.App.SetFocused(true)
+	case tea.BlurMsg:
+		m.App.SetFocused(false)
 	case tea.KeyPressMsg:
 		m.App.HandleKey(v)
 	case tea.MouseClickMsg:
@@ -53,6 +57,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tickMsg:
 		m.App.Tick()
 		return m, m.tick()
+	}
+	if m.App.TakeFullRedraw() {
+		return m, tea.ClearScreen
 	}
 	if m.App.ShouldQuit() {
 		return m, tea.Quit

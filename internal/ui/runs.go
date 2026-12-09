@@ -60,8 +60,33 @@ type Entry struct {
 	SelectNew   *selectNew
 	Invocation  string
 	Params      []string
+	// Chain is a chain run's name; ArgName and Args are a plugin or rpt
+	// command and the argument line as typed.
+	Chain       string
+	ChainNotify *bool
+	ArgName     string
+	Args        string
+	ParamValues []tui.KeyValue
+	// A run read back from history: its folder, and it was not live now.
+	SavedKey string
+	Earlier  bool
+	// TookOver records that it was shown full screen.
+	TookOver bool
+	// New is an end the user has not looked at yet.
+	New bool
 	// Editor runs report their exit code in a toast, not as a run.
 	Editor bool
+}
+
+// Meta is the run row's time: the day for another day, else the time.
+func (e *Entry) Meta(now time.Time) string {
+	if e.Started.IsZero() {
+		return ""
+	}
+	if e.Started.Year() != now.Year() || e.Started.YearDay() != now.YearDay() {
+		return e.Started.Format("2006-01-02 15:04:05")
+	}
+	return e.Started.Format("15:04:05")
 }
 
 // Status is the run's own, else how it ended.
@@ -148,16 +173,53 @@ func (r *Runs) Sync() {
 		return entries[i].ID > entries[j].ID
 	})
 	items := make([]tui.Item, 0, len(entries))
+	now := time.Now()
 	for _, e := range entries {
 		items = append(items, tui.Item{
 			ID:    strconv.FormatUint(e.ID, 10),
 			Title: e.Label,
-			Meta:  e.Started.Format("15:04:05"),
+			Meta:  e.Meta(now),
 			State: MarkOf(e).Text,
 			Data:  e,
 		})
 	}
 	r.List.SetItems(items)
+}
+
+// NewCount is how many run ends the user has not viewed.
+func (r *Runs) NewCount() int {
+	n := 0
+	for _, e := range r.Entries {
+		if e.New {
+			n++
+		}
+	}
+	return n
+}
+
+// FailedNewCount is how many unviewed run ends failed.
+func (r *Runs) FailedNewCount() int {
+	n := 0
+	for _, e := range r.Entries {
+		if e.New && MarkOf(e).Kind == "failed" {
+			n++
+		}
+	}
+	return n
+}
+
+// Seen marks the selected run viewed.
+func (r *Runs) Seen() {
+	if e := r.Selected(); e != nil {
+		e.New = false
+	}
+}
+
+// SeenID marks run id viewed.
+func (r *Runs) SeenID(id uint64) {
+	if e := r.Entry(id); e != nil {
+		e.New = false
+	}
 }
 
 // Selected returns the highlighted entry.

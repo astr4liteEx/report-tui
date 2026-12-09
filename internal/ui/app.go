@@ -14,6 +14,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
 	"github.com/astr4liteEx/rpt-tui/internal/config"
+	"github.com/astr4liteEx/rpt-tui/internal/history"
+	"github.com/astr4liteEx/rpt-tui/internal/images"
+	"github.com/astr4liteEx/rpt-tui/internal/notify"
 	"github.com/astr4liteEx/rpt-tui/internal/report"
 	"github.com/astr4liteEx/rpt-tui/internal/run"
 	"github.com/astr4liteEx/rpt-tui/internal/terminal"
@@ -26,11 +29,14 @@ const (
 	confirmQuit
 	confirmDelete
 	confirmChain
+	confirmClear
+	confirmOverwrite
 )
 
 type confirmState struct {
 	kind confirmKind
 	id   uint64
+	path string
 	// A built-in chain that changes the report asks with its own question.
 	chain       config.Chain
 	hasChain    bool
@@ -57,6 +63,46 @@ type App struct {
 	Width  int
 	Height int
 	Pane   run.Size
+
+	// History, notifications and images: the store opened for this report,
+	// the messages run ends raise, and the terminal focus state.
+	History        *history.Store
+	HistoryOff     string
+	NotifyOut      io.Writer
+	NotifyTerminal notify.Terminal
+	RunNotify      func(string, []string) <-chan string
+	Focused        bool
+	Notices        []notice
+	notifyResults  []<-chan string
+	pendingEnds    []pendingEnd
+
+	// The transcript export prompt.
+	Export *exportPrompt
+
+	// Checker plugins: the validate problems kept apart, the checker problems
+	// and their file stamps, and the background runs.
+	CheckerTimeout  time.Duration
+	CheckerWarned   string
+	baseProblems    []report.Problem
+	checkerProblems []checkerProblem
+	checkerCh       chan checkerResult
+	checking        int
+
+	// Now is the clock; tests replace it to expire toasts and prune history.
+	Now func() time.Time
+
+	// Image drawing: the terminal's cell size and the environment it was
+	// read from. No cell size means the caption only.
+	ImageCell    images.CellSize
+	ImageCellSet bool
+	ImageEnv     func(string) string
+	// ImageCache keeps the last few encoded images: encoding one on every
+	// 50ms draw would be wasteful, and a picture can be megabytes.
+	ImageCache []imageCacheEntry
+	// FullRedraw asks Bubble Tea to clear the screen so sixel/iTerm2 pixels
+	// do not survive a change.
+	FullRedraw     bool
+	ImageLeavesPix bool
 
 	current ViewID
 	focus   tui.Panel
@@ -162,19 +208,27 @@ func newApp(root string, view *report.ReportView, client *report.Client) *App {
 	theme, _ := tui.ThemeByName("", "", profile)
 	cfg := config.Default()
 	a := &App{
-		Root:     root,
-		Report:   view,
-		Client:   client,
-		Theme:    theme,
-		Profile:  profile,
-		Config:   cfg,
-		Bindings: tui.NewBindings(tui.RptTUICatalog(), nil, nil),
-		Runs:     NewRuns(),
-		Width:    80, Height: 24,
-		current:      ViewFindings,
-		lastList:     tui.PanelFindings,
-		EditorVisual: os.Getenv("VISUAL"),
-		EditorEditor: os.Getenv("EDITOR"),
+		Root:         root,
+		Report:       view,
+		Client:       client,
+		baseProblems: append([]report.Problem(nil), view.Problems...),
+		Theme:        theme,
+		Profile:      profile,
+		Config:       cfg,
+		Bindings:     tui.NewBindings(tui.RptTUICatalog(), nil, nil),
+		Runs:         NewRuns(),
+		Width:        80, Height: 24,
+		Now:            time.Now,
+		Focused:        true,
+		NotifyOut:      io.Discard,
+		NotifyTerminal: notify.FromEnv(),
+		RunNotify:      notify.RunCommand,
+		CheckerTimeout: 5 * time.Minute,
+		ImageEnv:       os.Getenv,
+		current:        ViewFindings,
+		lastList:       tui.PanelFindings,
+		EditorVisual:   os.Getenv("VISUAL"),
+		EditorEditor:   os.Getenv("EDITOR"),
 	}
 	for _, v := range allViews {
 		a.viewFocus[int(v)] = v.panels()[0]
@@ -336,6 +390,12 @@ func (a *App) LiveCount() int { return a.Runs.LiveCount() }
 // reports whether anything changed.
 func (a *App) Tick() bool {
 	changed := a.pollCommands()
+	changed = a.pollNotify() || changed
+	changed = a.pollCheckers() || changed
+	changed = a.expireNotices() || changed
+	if a.focus == tui.PanelRuns && a.Focused {
+		a.Runs.Seen()
+	}
 	// A picker run ends before the others: its output fills a field and the
 	// run itself is not kept.
 	if a.picking != nil {
@@ -390,6 +450,7 @@ func (a *App) Tick() bool {
 				e.SelectNew = nil
 			}
 			a.toastIfStale(e)
+			a.completeRun(e)
 			if e.Ephemeral {
 				toRemove = append(toRemove, id)
 			}
@@ -415,6 +476,10 @@ func (a *App) Tick() bool {
 			a.reloadConfig()
 		}
 	}
+	if len(ended) > 0 {
+		a.pruneHistory()
+	}
+	a.flushPendingEnds()
 	if a.Runs.Keys && a.Runs.SelectedLive() == nil && a.Runs.TakeoverID == 0 {
 		a.Runs.Keys = false
 		changed = true
@@ -454,16 +519,27 @@ func (a *App) finish(id uint64, killed bool) {
 	if e.Expanded {
 		// Keep the transcript open; it is now complete.
 	}
+	a.saveRun(e)
 }
 
 // HandleKey processes one Bubble Tea key press.
 func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
+	wasOverlay := a.overlayOpen()
+	defer func() {
+		if a.ImageLeavesPix && wasOverlay != a.overlayOpen() {
+			a.FullRedraw = true
+		}
+	}()
 	if a.Guide != nil {
 		a.guideKey(msg)
 		return true
 	}
 	if a.confirm.kind != confirmNone {
 		return a.confirmKey(msg)
+	}
+	if a.Export != nil {
+		a.exportKey(msg)
+		return true
 	}
 	if a.toast != "" {
 		a.toast = ""
@@ -566,7 +642,7 @@ func (a *App) act(action tui.Action) {
 			a.killOrDelete()
 		}
 	case tui.ActionRerun:
-		// Re-running arrives with history in step 10.5.
+		a.rerunSelected()
 	case tui.ActionEdit:
 		a.editAction()
 	case tui.ActionNewFinding, tui.ActionSetSeverity, tui.ActionRemoveFinding,
@@ -577,8 +653,12 @@ func (a *App) act(action tui.Action) {
 		a.copySelected(false)
 	case tui.ActionCopyRef:
 		a.copySelected(true)
-	case tui.ActionCheck, tui.ActionClearHistory, tui.ActionExport:
-		// Checkers, copying, rerun, history and export arrive in 10.5.
+	case tui.ActionCheck:
+		a.runCheckers()
+	case tui.ActionClearHistory:
+		a.askClearHistory()
+	case tui.ActionExport:
+		a.askExport()
 	}
 }
 
@@ -607,12 +687,13 @@ func (a *App) confirmKey(msg tea.KeyPressMsg) bool {
 			a.KillAll()
 			a.shouldQuit = true
 		case confirmDelete:
-			if e := a.Runs.Entry(c.id); e != nil && !e.IsLive() {
-				a.Runs.Remove(e.ID)
-				a.Runs.Sync()
-			}
+			a.deleteConfirmed(c.id)
 		case confirmChain:
 			a.confirmedChain(c)
+		case confirmClear:
+			a.clearHistory()
+		case confirmOverwrite:
+			a.writeTranscript(c.id, c.path)
 		}
 		return true
 	case 'n', 'N':
@@ -667,6 +748,7 @@ func (a *App) EnterTakeover(e *Entry) {
 		return
 	}
 	e.Run.Resize(a.takeoverSize(e.Style))
+	e.TookOver = true
 	a.Runs.TakeoverID = e.ID
 	a.Runs.Keys = true
 	a.expanded = false
@@ -690,6 +772,7 @@ func (a *App) LeaveTakeover() {
 	if !e.IsLive() {
 		a.Runs.Keys = false
 	}
+	a.flushPendingEnds()
 }
 
 // ToggleTakeover switches between the pane and full-screen takeover.
@@ -726,6 +809,10 @@ func (a *App) HandleMouse(msg tea.MouseMsg) {
 // it to the run that has the keys. A pasted line break is a space and never
 // runs the line.
 func (a *App) HandlePaste(text string) {
+	if a.Export != nil {
+		a.Export.Text += strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ", "\t", " ").Replace(text)
+		return
+	}
 	if a.Palette != nil && a.picking == nil {
 		paste := strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ", "\t", " ").Replace(text)
 		if a.Palette.Form != nil {
@@ -809,6 +896,7 @@ func (a *App) KillAll() {
 		a.finish(id, true)
 	}
 	a.Runs.Keys = false
+	a.pruneHistory()
 	a.Runs.Sync()
 }
 
@@ -827,8 +915,13 @@ func (a *App) ConfirmPrompt() string {
 	case confirmQuit:
 		return fmt.Sprintf("kill %d live run and quit? y/n", a.LiveCount())
 	case confirmDelete:
+		if e := a.Runs.Entry(a.confirm.id); e != nil {
+			return "delete run " + e.Label + "? y/n"
+		}
 		return "delete this run? y/n"
 	case confirmChain:
+		return a.confirm.question
+	case confirmClear, confirmOverwrite:
 		return a.confirm.question
 	default:
 		return ""
@@ -848,17 +941,7 @@ func (a *App) Close() {
 }
 
 // Transcript returns a run's coloured transcript, or "" when there is none.
-func (a *App) Transcript(e *Entry) string {
-	if e == nil || e.Run == nil {
-		return ""
-	}
-	return e.Run.Transcript()
-}
+func (a *App) Transcript(e *Entry) string { return a.transcriptOf(e) }
 
 // ExportTranscript returns a run's transcript as plain text.
-func (a *App) ExportTranscript(e *Entry) string {
-	if e == nil || e.Run == nil {
-		return ""
-	}
-	return e.Run.PlainTranscript()
-}
+func (a *App) ExportTranscript(e *Entry) string { return run.Plain(a.transcriptOf(e)) }

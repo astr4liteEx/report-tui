@@ -1,0 +1,24 @@
+ rpt-tui   1 Findings  2 Pages  3 Scope  4 Evidence   3 findings  1 error  1 warning   /report
+╭─ Evidence ─────────────────────────────╮╭─ evidence/login.png ───────────────────────────────────╮
+│ F-003 ● critical SQL injection in log… ││ PNG image   3×2   90 B   modified 2026-01-02 15:04     │
+│ ▌  ✔ evidence/login.png                ││                                                        │
+│ F-002 ● high Weak TLS configuration    ││ Referenced by                                          │
+│   ✘ evidence/gone.png                  ││  F-003  body                                           │
+│   ✘ ../../away.png                     ││  F-001  body                                           │
+│ F-001 ● low Reflected XSS in search    ││                                                        │
+│   ✔ evidence/notes.txt                 ││                                                        │
+│   ✔ evidence/login.png                 ││                                                        │
+│ P-002 Methodology                      ││                                                        │
+│   ✔ evidence/nmap.txt                  ││                                                        │
+│ orphans                                ││                                                        │
+│   ⚠ evidence/old-scan.txt              ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+╰─ 6 files · 2 missing · 1 orphan ───────╯│                                                        │
+╭─ Runs ─────────────────────────────────╮│                                                        │
+│ No runs yet.                           ││                                                        │
+│                                        ││                                                        │
+│                                        ││                                                        │
+╰────────────────────────────────────────╯╰────────────────────────────────────────────────────────╯
+ / palette · ? help · enter open · a/P write · q quit

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/rpt-tui/internal/images"
 	"github.com/astr4liteEx/rpt-tui/internal/report"
 )
 
@@ -64,7 +65,68 @@ func (a *App) evidencePreview() preview {
 			lines = append(lines, a.Theme.Paint(tui.TokenText, line))
 		}
 	}
+	if infoErr == nil && info.image {
+		// The caption stays above; the image sits below everything else so a
+		// wrapped caption pushes it down instead of being covered.
+		if art := a.evidenceImage(path, info.width, info.height); len(art) > 0 {
+			lines = append(lines, "")
+			lines = append(lines, art...)
+		}
+	}
 	return preview{title: title, lines: lines}
+}
+
+// evidenceImage draws an image when the environment and config allow it;
+// nil means the caption alone.
+func (a *App) evidenceImage(path string, width, height int) []string {
+	if !a.ImageCellSet || a.ImageCell.Width <= 0 || a.ImageCell.Height <= 0 {
+		return nil
+	}
+	getenv := a.ImageEnv
+	if getenv == nil {
+		getenv = func(string) string { return "" }
+	}
+	protocol := images.Choose(a.Config.Images, getenv, a.ImageCell)
+	if protocol == images.None {
+		return nil
+	}
+	cols := max(2, min(a.previewWidth()-2, 40))
+	rows := 1
+	if width > 0 && height > 0 {
+		rows = max(1, min(12, cols*height/(width*2)))
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		return nil
+	}
+	key := fmt.Sprintf("%s|%d|%d|%d|%s|%d|%d", path, st.Size(), st.ModTime().UnixNano(), a.ImageCell.Width, protocol, cols, rows)
+	for _, entry := range a.ImageCache {
+		if entry.key == key {
+			return entry.lines
+		}
+	}
+	art := images.Draw(path, protocol, cols, rows)
+	if images.LeavesPixels(protocol) {
+		a.ImageLeavesPix = true
+		a.FullRedraw = true
+	}
+	a.ImageCache = append(a.ImageCache, imageCacheEntry{key: key, lines: art})
+	if len(a.ImageCache) > 8 {
+		a.ImageCache = a.ImageCache[1:]
+	}
+	return art
+}
+
+// TakeFullRedraw reports and clears a pending full redraw.
+func (a *App) TakeFullRedraw() bool {
+	redraw := a.FullRedraw
+	a.FullRedraw = false
+	return redraw
+}
+
+type imageCacheEntry struct {
+	key   string
+	lines []string
 }
 
 type evidenceDetails struct {

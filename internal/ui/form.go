@@ -99,6 +99,7 @@ func formLabel(f *formState) string {
 
 func (a *App) chooseChain(chain config.Chain, values []tui.KeyValue) {
 	form := newForm(chain)
+	form.fill(a.rememberedValues(chain))
 	form.fill(values)
 	if len(chain.Params) == 0 {
 		if a.Palette != nil {
@@ -120,11 +121,12 @@ func (a *App) runChain(f *formState) {
 	for _, kv := range values {
 		env = append(env, kv.Name+"="+kv.Value)
 	}
-	a.startSteps("chain "+f.Chain.Name, formLabel(f), f.Chain.Steps, env, f.Chain)
+	a.rememberValues(f)
+	a.startSteps("chain "+f.Chain.Name, formLabel(f), f.Chain.Steps, env, f.Chain, values)
 }
 
 // startSteps runs steps as one chain in a scratch folder.
-func (a *App) startSteps(invocation, label string, steps []config.Step, env []string, chain config.Chain) *Entry {
+func (a *App) startSteps(invocation, label string, steps []config.Step, env []string, chain config.Chain, values []tui.KeyValue) *Entry {
 	scratch, err := run.NewScratch()
 	if err != nil {
 		a.toast = "could not start " + label + ": no scratch folder: " + err.Error()
@@ -146,6 +148,12 @@ func (a *App) startSteps(invocation, label string, steps []config.Step, env []st
 	}
 	e.Ephemeral = chain.Ephemeral
 	e.Invocation = invocation
+	e.Chain = chain.Name
+	e.ChainNotify = chain.Notify
+	e.ParamValues = append([]tui.KeyValue(nil), values...)
+	for _, kv := range values {
+		e.Params = append(e.Params, kv.Name+"="+kv.Value)
+	}
 	if chain.BuiltIn {
 		switch chain.Name {
 		case "new-finding", "new-page":
@@ -213,8 +221,11 @@ func splitEnv(s string) (string, string, bool) {
 	return "", "", false
 }
 
-// used notes a command as used this session, most recent first.
+// used notes a command as used this session and in the report's history.
 func (a *App) used(id string) {
+	if a.History != nil {
+		a.History.NoteUsed(id)
+	}
 	a.Recent = append([]string{id}, a.Recent...)
 	seen := map[string]bool{}
 	kept := a.Recent[:0]
@@ -224,12 +235,20 @@ func (a *App) used(id string) {
 		}
 		seen[r] = true
 		kept = append(kept, r)
+		if len(kept) == 50 {
+			break
+		}
 	}
 	a.Recent = kept
 }
 
-// runLine runs a plugin or rpt command's line as a one-step chain.
-func (a *App) runLine(id, line string, plugin bool) {
-	_ = plugin
-	a.startSteps(id, line, []config.Step{{Run: line}}, nil, config.Chain{Name: id})
+// runLine runs a plugin or rpt command's line as a one-step chain, keeping
+// the argument text so rerun can open the same line.
+func (a *App) runLine(id, line, argName, args string) {
+	e := a.startSteps(id, line, []config.Step{{Run: line}}, nil, config.Chain{Name: id}, nil)
+	if e != nil {
+		e.Chain = ""
+		e.ArgName = argName
+		e.Args = args
+	}
 }

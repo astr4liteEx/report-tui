@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/rpt-tui/internal/atomicfile"
 	"github.com/astr4liteEx/rpt-tui/internal/config"
 )
 
@@ -28,6 +29,7 @@ func DefaultConfigPath() string {
 func (a *App) installConfig(cfg config.Config, path string) {
 	a.ConfigPath = path
 	a.Config = cfg
+	a.CheckerWarned = ""
 	a.Chains = append([]config.Chain(nil), cfg.Chains...)
 	a.KeySettings = append([]config.KeySetting(nil), cfg.Keys...)
 	a.FilePicker = cfg.FilePicker
@@ -51,6 +53,9 @@ func (a *App) installConfig(cfg config.Config, path string) {
 	a.noteConfigFiles()
 	if a.Client != nil {
 		a.startCommandListing()
+	}
+	if a.commands != nil && a.commands.Ready {
+		a.warnCheckers()
 	}
 	if len(a.fixableTroubles()) > 0 {
 		a.openGuide()
@@ -204,6 +209,7 @@ func (a *App) reloadConfig() {
 		a.dropChainsNamedLike(&cfg, a.commands.PluginNames())
 	}
 	a.Config = cfg
+	a.CheckerWarned = ""
 	a.Chains = append([]config.Chain(nil), cfg.Chains...)
 	a.KeySettings = append([]config.KeySetting(nil), cfg.Keys...)
 	a.FilePicker = cfg.FilePicker
@@ -251,13 +257,13 @@ func (a *App) editConfig(edit func(string) (string, bool), byHand string) {
 		if fi, err := os.Stat(a.ConfigPath); err == nil {
 			mode = fi.Mode().Perm()
 		}
-		if err := os.WriteFile(a.ConfigPath+".bak", data, mode); err != nil {
+		if err := atomicfile.WriteFile(a.ConfigPath+".bak", data, mode); err != nil {
 			a.pushToast("could not back up config.yaml (" + err.Error() + "); to keep this, " + byHand)
 			return
 		}
 		a.BackedUp = true
 	}
-	if err := os.WriteFile(a.ConfigPath, []byte(changed), 0o600); err != nil {
+	if err := atomicfile.WriteFile(a.ConfigPath, []byte(changed), 0o600); err != nil {
 		a.pushToast("could not save config.yaml (" + err.Error() + "); to keep this, " + byHand)
 		return
 	}
