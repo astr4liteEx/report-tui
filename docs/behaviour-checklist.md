@@ -8,6 +8,10 @@ observable behaviour, not a Rust implementation detail. Use it as the
 acceptance list for steps 10.2–10.6; an unchecked box means the Go version has
 not yet been shown to behave the same way.
 
+A checked box means the Go code in this repository has a test for it. Step
+10.2 checked the terminal-hosting items in section 7; later steps check the
+rest.
+
 Sources are marked:
 
 - **[README]** — the Rust `README.md`.
@@ -136,38 +140,38 @@ Sources are marked:
 
 ## 7. Runs, terminal hosting and transcripts
 
-- [ ] Each run is a real terminal (PTY) in a pane, can go full screen, and keeps its transcript. [README]
+- [x] Each run is a real terminal (PTY) in a pane, can go full screen, and keeps its transcript. [README]
 - [ ] Runs start in the report folder, with `RPT_REPORT_DIR` and the selected finding/problem/page/scope/evidence variables and `RUN_TMP`. [README, config]
 - [ ] Only the selected kind's variables are set: a finding sets no problem variables and the reverse. [config]
-- [ ] Selection variables inherited by rpt-tui itself do not reach its runs; rpt-tui sets its own values or omits them. [test: tests/inherited_selection.rs]
+- [x] Selection variables inherited by rpt-tui itself do not reach its runs; rpt-tui sets its own values or omits them. [test: tests/inherited_selection.rs]
 - [ ] Every run gets the selected finding's ID, absolute file and line, and `RPT_FINDING_REV`; the selected problem gets file/line (no line when absent); the selected page and scope row get their IDs/files/lines/revs once shown. [README, config]
 - [ ] `RPT_EVIDENCE_FILE` is absolute, unset for a reference outside the report, and a run started in Evidence gets the owning finding/page instead of the Findings/Pages selection. [README, config]
-- [ ] `RUN_TMP` is a scratch folder for the run and is deleted when the run ends. [README, config, test: tests/chain_run.rs]
-- [ ] A new run gets the keys straight away, so a plugin's menu works at once. [README]
-- [ ] While a run has the keys, only `leave_run` (`ctrl-g`) and `toggle_takeover` (`ctrl-t`) are caught; every other key goes to the run. [config]
-- [ ] `ctrl-t` switches between pane and full-screen takeover, including during raw takeover; leaving raw takeover does not wait for a reply from the terminal. [README, test: tests/binary_pty.rs]
-- [ ] `ctrl-t` in the Runs panel does nothing when no run holds the keys. [test: tests/runs_ui.rs]
-- [ ] `enter` on a live run gives it the keys; `enter` on a finished run shows its full transcript. [README]
-- [ ] `f` takes over the selected run; at the end of the run the app returns to the pane. [README, test: tests/runs_ui.rs]
+- [x] `RUN_TMP` is a scratch folder for the run and is deleted when the run ends. [README, config, test: tests/chain_run.rs]
+- [x] A new run gets the keys straight away, so a plugin's menu works at once. [README]
+- [x] While a run has the keys, only `leave_run` (`ctrl-g`) and `toggle_takeover` (`ctrl-t`) are caught; every other key goes to the run. [config]
+- [x] `ctrl-t` switches between pane and full-screen takeover, including during raw takeover; leaving raw takeover does not wait for a reply from the terminal. [README, test: tests/binary_pty.rs]
+- [x] `ctrl-t` in the Runs panel does nothing when no run holds the keys. [test: tests/runs_ui.rs]
+- [x] `enter` on a live run gives it the keys; `enter` on a finished run shows its full transcript. [README]
+- [x] `f` takes over the selected run; at the end of the run the app returns to the pane. [README, test: tests/runs_ui.rs]
 - [ ] `r` re-runs a finished run with the same values, including one from an earlier session; for a chain it opens the form filled in, for a plugin the argument line with the same text. [README, test: tests/history_ui.rs]
 - [ ] `r` on a live run says it is still running; `r` on a chain no longer in the config says so. [test: tests/history_ui.rs]
-- [ ] `x` kills a live run or deletes a finished one after asking; quitting kills live runs and marks them killed, keeping their output so far. [README, test: tests/history_ui.rs]
-- [ ] Runs are marked `● live`, `◆ quiet 12s` after at least 3 s of silence, `✔ 0`, `✘ 1`, `✘ step 2: 1` for the failing chain step, `killed`, or `✘ <signal>`. [README]
+- [x] `x` kills a live run or deletes a finished one after asking; quitting kills live runs and marks them killed, keeping their output so far. [README, test: tests/history_ui.rs]
+- [x] Runs are marked `● live`, `◆ quiet 12s` after at least 3 s of silence, `✔ 0`, `✘ 1`, `✘ step 2: 1` for the failing chain step, `killed`, or `✘ <signal>`. [README]
 - [ ] A run row shows the time it started; a run from another day shows its date; the pane shows how long ago it ended. [test: tests/history_ui.rs]
 - [ ] Live runs are listed first, then finished runs newest first; runs from earlier sessions are dimmed. [README, test: tests/history_ui.rs]
-- [ ] An idle screen still shows a live run going quiet. [test: tests/binary_pty.rs]
-- [ ] Emulated takeover follows terminal resizes; raw takeover tees the child, repaints, passes output through, suppresses alternate-screen switches and does not answer terminal queries itself. [test: tests/run_host.rs]
-- [ ] Raw takeover handles bytes after `ctrl-t` in the same read, nvim starts without E1568, resizes, and quits cleanly. [test: tests/binary_pty.rs]
-- [ ] Terminal queries from a child are answered in the pane; the child gets a colour terminal, its folder and the extra environment. [test: tests/run_host.rs]
-- [ ] A flood of output never starves the screen reader; huge insert-line/char counts stay fast. [test: tests/run_host.rs]
-- [ ] Focus reports are taken out of raw input and the last one kept; a run that asks for focus reports is known to want them. [test: tests/run_host.rs, tests/encode.rs]
-- [ ] Alternate-screen switches are dropped from the transcript, including switches split across reads; look-alike byte sequences pass through whole. [test: tests/encode.rs]
-- [ ] Bracketed paste is sent only when the child enabled it. [test: tests/encode.rs]
-- [ ] Keys are encoded as xterm: printable UTF-8, control/alt, editing keys, application cursor mode, modified cursor/tilde keys and function keys. [test: tests/encode.rs]
-- [ ] Mouse events are sent only when the child asked; SGR coordinates are one-based relative to the pane; X10 offsets by 32 and releases as button 3; press-only mode drops releases/motion; motion, wheel and modifiers work; events outside the pane are dropped. [test: tests/encode.rs]
-- [ ] The transcript contains every line once in order, keeps colours, and saves plain text when exported. [test: tests/run_transcript.rs]
-- [ ] A transcript keeps only its last bytes from a line start and keeps the colour state in force at the cut. [config, test: tests/run_transcript.rs]
-- [ ] Full-screen programs leave only what they print after their alternate-screen output in the transcript. [test: tests/run_transcript.rs]
+- [x] An idle screen still shows a live run going quiet. [test: tests/binary_pty.rs]
+- [x] Emulated takeover follows terminal resizes; raw takeover tees the child, repaints, passes output through, suppresses alternate-screen switches and does not answer terminal queries itself. [test: tests/run_host.rs]
+- [x] Raw takeover handles bytes after `ctrl-t` in the same read, nvim starts without E1568, resizes, and quits cleanly. [test: tests/binary_pty.rs]
+- [x] Terminal queries from a child are answered in the pane; the child gets a colour terminal, its folder and the extra environment. [test: tests/run_host.rs]
+- [x] A flood of output never starves the screen reader; huge insert-line/char counts stay fast. [test: tests/run_host.rs]
+- [x] Focus reports are taken out of raw input and the last one kept; a run that asks for focus reports is known to want them. [test: tests/run_host.rs, tests/encode.rs]
+- [x] Alternate-screen switches are dropped from the transcript, including switches split across reads; look-alike byte sequences pass through whole. [test: tests/encode.rs]
+- [x] Bracketed paste is sent only when the child enabled it. [test: tests/encode.rs]
+- [x] Keys are encoded as xterm: printable UTF-8, control/alt, editing keys, application cursor mode, modified cursor/tilde keys and function keys. [test: tests/encode.rs]
+- [x] Mouse events are sent only when the child asked; SGR coordinates are one-based relative to the pane; X10 offsets by 32 and releases as button 3; press-only mode drops releases/motion; motion, wheel and modifiers work; events outside the pane are dropped. [test: tests/encode.rs]
+- [x] The transcript contains every line once in order, keeps colours, and saves plain text when exported. [test: tests/run_transcript.rs]
+- [x] A transcript keeps only its last bytes from a line start and keeps the colour state in force at the cut. [config, test: tests/run_transcript.rs]
+- [x] Full-screen programs leave only what they print after their alternate-screen output in the transcript. [test: tests/run_transcript.rs]
 - [ ] The child's default foreground and background are the theme's `text` and `bg`, and it is told those values if it asks. [config, test: tests/theme_ui.rs]
 
 ## 8. Command palette

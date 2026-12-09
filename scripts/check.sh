@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lightweight documentation check: the repository has no build yet.
+# Documentation, format, build, vet and tests for the Go rewrite.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -116,3 +116,24 @@ if errors:
 
 print(f"ok: {main_boxes} behaviour items, {len(rows)} tests in the manifest")
 PY
+
+echo "== shellcheck"
+if command -v shellcheck >/dev/null 2>&1; then
+	shellcheck scripts/check.sh
+else
+	echo "shellcheck is not installed; skipped"
+fi
+
+echo "== format"
+unformatted=$(gofmt -l .)
+if [ -n "$unformatted" ]; then
+	printf 'not gofmt'"'"'d:\n%s\n' "$unformatted" >&2
+	exit 1
+fi
+
+echo "== build and vet"
+go build ./...
+go vet ./...
+
+echo "== tests"
+go test -race -count=1 ./...

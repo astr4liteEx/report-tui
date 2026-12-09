@@ -1,0 +1,580 @@
+// Package ui is the terminal-host part of the Go rpt-tui: the Runs panel,
+// giving a run the keys, takeover, transcripts and quitting. Report views,
+// the palette and configuration arrive in later steps.
+package ui
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/rpt-tui/internal/terminal"
+)
+
+// SelectionVars are the variables rpt-tui sets for a run from its own views.
+// A run never inherits a stale one from rpt-tui's environment.
+var SelectionVars = []string{
+	"RPT_FINDING_ID", "RPT_FINDING_FILE", "RPT_FINDING_LINE", "RPT_FINDING_REV",
+	"RPT_PROBLEM_FILE", "RPT_PROBLEM_LINE", "RPT_PROBLEM_RULE",
+	"RPT_PAGE_ID", "RPT_PAGE_FILE", "RPT_PAGE_LINE", "RPT_PAGE_REV",
+	"RPT_SCOPE_ID", "RPT_SCOPE_REV", "RPT_EVIDENCE_FILE",
+}
+
+type confirmKind uint8
+
+const (
+	confirmNone confirmKind = iota
+	confirmQuit
+	confirmDelete
+)
+
+type confirmState struct {
+	kind confirmKind
+	id   uint64
+}
+
+// App is the terminal-host application.
+type App struct {
+	Root     string
+	Env      []string
+	Unset    []string
+	Theme    tui.Theme
+	Bindings *tui.Bindings
+	Terminal *terminal.Terminal
+
+	Runs   *Runs
+	Width  int
+	Height int
+	Pane   run.Size
+
+	confirm    confirmState
+	shouldQuit bool
+	lastView   string
+}
+
+// New starts an empty app for the report at root. A missing root means the
+// current folder, which keeps headless tests simple.
+func New(root string) *App {
+	if root == "" {
+		root, _ = os.Getwd()
+	}
+	theme, _ := tui.ThemeByName("", "", tui.ProfileFromEnv(os.Getenv))
+	a := &App{
+		Root:     root,
+		Theme:    theme,
+		Bindings: tui.NewBindings(tui.RptTUICatalog(), nil, nil),
+		Runs:     NewRuns(),
+		Width:    80, Height: 24,
+	}
+	a.Pane = a.paneFor(a.Width, a.Height)
+	a.Runs.Pane = a.Pane
+	a.Runs.Full = run.Size{Rows: a.Height, Cols: a.Width}
+	return a
+}
+
+func (a *App) paneFor(w, h int) run.Size {
+	return run.Size{Rows: max(5, h-4), Cols: max(20, w-26)}
+}
+
+// AttachTerminal lets the app hand the real terminal to a raw run.
+func (a *App) AttachTerminal(t *terminal.Terminal) {
+	a.Terminal = t
+	var toggle []byte
+	for _, k := range a.Bindings.Keys(tui.ActionToggleTakeover) {
+		if b, ok := k.Byte(); ok {
+			toggle = append(toggle, b)
+		}
+	}
+	if len(toggle) > 0 {
+		t.SetToggle(toggle)
+	}
+}
+
+// SetSize records the terminal's size and resizes live runs.
+func (a *App) SetSize(w, h int) {
+	if w <= 0 || h <= 0 {
+		return
+	}
+	a.Width, a.Height = w, h
+	a.Pane = a.paneFor(w, h)
+	a.Runs.Pane = a.Pane
+	a.Runs.Full = run.Size{Rows: h, Cols: w}
+	for _, e := range a.Runs.Entries {
+		if !e.IsLive() {
+			continue
+		}
+		if a.Runs.TakeoverID == e.ID {
+			e.Run.Resize(a.takeoverSize(e.Style))
+		} else {
+			e.Run.Resize(a.Pane)
+		}
+	}
+}
+
+// RunSize is the pane's inside size.
+func (a *App) RunSize() run.Size { return a.Pane }
+
+func (a *App) takeoverSize(style TakeoverStyle) run.Size {
+	if style == Raw {
+		return run.Size{Rows: a.Height, Cols: a.Width}
+	}
+	return run.Size{Rows: max(1, a.Height-1), Cols: a.Width}
+}
+
+// Launch starts argv in the report as a new run, selected, with the keys.
+func (a *App) Launch(label string, argv []string, display Display) (*Entry, error) {
+	return a.launch(label, argv, display, nil)
+}
+
+// LaunchScratch starts argv with a private RUN_TMP that is deleted at the end.
+func (a *App) LaunchScratch(label string, argv []string, display Display, scratch *run.Scratch) (*Entry, error) {
+	return a.launch(label, argv, display, scratch)
+}
+
+func (a *App) launch(label string, argv []string, display Display, scratch *run.Scratch) (*Entry, error) {
+	if len(argv) == 0 {
+		return nil, errors.New("empty command")
+	}
+	launch := run.NewLaunch(argv, a.Root)
+	launch.Colors = run.DefaultColors()
+	launch.Unset = append(launch.Unset, SelectionVars...)
+	launch.Unset = append(launch.Unset, a.Unset...)
+	launch.Env = append(launch.Env, "RPT_REPORT_DIR="+a.Root)
+	launch.Env = append(launch.Env, a.Env...)
+	if scratch != nil {
+		launch.Env = append(launch.Env, "RUN_TMP="+scratch.RunTmp())
+	}
+	style := Emulated
+	if display.Style == Raw {
+		style = Raw
+	}
+	r, err := run.Spawn(*launch, a.Pane)
+	if err != nil {
+		return nil, err
+	}
+	a.Runs.nextID++
+	e := &Entry{
+		ID: a.Runs.nextID, Label: label, Run: r, Style: style,
+		Started: time.Now(), Scratch: scratch,
+	}
+	a.Runs.Entries = append(a.Runs.Entries, e)
+	a.Runs.Sync()
+	a.Runs.SelectID(e.ID)
+	a.Runs.Keys = true
+	a.Runs.signalDirty()
+	if display.Takeover {
+		a.EnterTakeover(e)
+	}
+	return e, nil
+}
+
+// Selected returns the highlighted run.
+func (a *App) Selected() *Entry { return a.Runs.Selected() }
+
+// AnyLive reports whether a run is still going.
+func (a *App) AnyLive() bool { return a.Runs.AnyLive() }
+
+// ShouldQuit reports whether the app is finished.
+func (a *App) ShouldQuit() bool { return a.shouldQuit }
+
+// LiveCount is how many runs are still going.
+func (a *App) LiveCount() int { return a.Runs.LiveCount() }
+
+// Tick polls runs, applies pane sizes and finishes the ones that ended. It
+// reports whether anything changed.
+func (a *App) Tick() bool {
+	changed := false
+	var ended []uint64
+	for _, e := range a.Runs.Entries {
+		if e.Run == nil {
+			continue
+		}
+		before := e.Run.Status()
+		now := e.Run.Poll()
+		if before.IsLive() && !now.IsLive() {
+			ended = append(ended, e.ID)
+			changed = true
+			continue
+		}
+		if now.IsLive() {
+			if a.Runs.TakeoverID == e.ID {
+				want := a.takeoverSize(e.Style)
+				if e.Run.Size() != want {
+					e.Run.Resize(want)
+					changed = true
+				}
+			} else if e.Run.Size() != a.Pane {
+				e.Run.Resize(a.Pane)
+				changed = true
+			}
+		}
+	}
+	for _, id := range ended {
+		a.finish(id, false)
+	}
+	if a.Runs.Keys && a.Runs.SelectedLive() == nil && a.Runs.TakeoverID == 0 {
+		a.Runs.Keys = false
+		changed = true
+	}
+	if changed {
+		a.Runs.Sync()
+		a.Runs.signalDirty()
+	}
+	return changed
+}
+
+func (a *App) finish(id uint64, killed bool) {
+	e := a.Runs.Entry(id)
+	if e == nil {
+		return
+	}
+	status := e.Run.Status()
+	if killed {
+		status = run.Status{State: run.Killed}
+	}
+	e.Ended = &Ended{Status: status, Took: time.Since(e.Started)}
+	if e.Scratch != nil {
+		if n, ok := e.Scratch.FailedStep(); ok {
+			e.FailedStep = n
+		}
+		_ = e.Scratch.Remove()
+		e.Scratch = nil
+	}
+	if a.Runs.TakeoverID == id {
+		a.LeaveTakeover()
+	}
+	if e.Expanded {
+		// Keep the transcript open; it is now complete.
+	}
+}
+
+// HandleKey processes one Bubble Tea key press.
+func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
+	if a.confirm.kind != confirmNone {
+		return a.confirmKey(msg)
+	}
+	if a.handleExpandedKey(msg) {
+		return true
+	}
+	key := tui.KeyFrom(msg)
+	k := tea.Key(msg)
+	if k.Code == tea.KeyEsc {
+		if e := a.Runs.Selected(); e != nil && e.Expanded {
+			e.Expanded = false
+			return true
+		}
+		if a.Runs.Keys {
+			a.LeaveRun()
+			return true
+		}
+	}
+	if target := a.Runs.KeyTarget(); target != nil {
+		if action, ok := a.Bindings.RunAction(key); ok {
+			switch action {
+			case tui.ActionLeaveRun:
+				a.LeaveRun()
+			case tui.ActionToggleTakeover:
+				a.ToggleTakeover()
+			default:
+				target.Run.SendKey(msg)
+			}
+			return true
+		}
+		target.Run.SendKey(msg)
+		return true
+	}
+	action, ok := a.Bindings.ActionMsg(msg, tui.PanelRuns)
+	if !ok {
+		// Global actions (quit) still work while Runs is focused; the shared
+		// bindings already include these, so nothing else is needed here.
+		return false
+	}
+	switch action {
+	case tui.ActionQuit:
+		if a.AnyLive() {
+			a.confirm = confirmState{kind: confirmQuit}
+		} else {
+			a.shouldQuit = true
+		}
+	case tui.ActionDown:
+		a.Runs.List.Move(1)
+		a.resetExpanded()
+	case tui.ActionUp:
+		a.Runs.List.Move(-1)
+		a.resetExpanded()
+	case tui.ActionTop:
+		a.Runs.List.Top()
+		a.resetExpanded()
+	case tui.ActionBottom:
+		a.Runs.List.Bottom()
+		a.resetExpanded()
+	case tui.ActionOpen:
+		return a.openSelected()
+	case tui.ActionTakeover:
+		if e := a.Runs.SelectedLive(); e != nil {
+			a.EnterTakeover(e)
+			return true
+		}
+	case tui.ActionKillOrDelete:
+		a.killOrDelete()
+	case tui.ActionRerun:
+		// Re-running is step 10.5 (history). Report why rather than swallow it.
+		return false
+	}
+	return true
+}
+
+func (a *App) resetExpanded() {
+	if e := a.Runs.Selected(); e != nil {
+		e.Expanded = false
+		e.Scroll = 0
+	}
+}
+
+func (a *App) confirmKey(msg tea.KeyPressMsg) bool {
+	k := tea.Key(msg)
+	if k.Code == tea.KeyEsc {
+		a.confirm = confirmState{}
+		return true
+	}
+	r := keyRune(k)
+	switch r {
+	case 'y', 'Y':
+		c := a.confirm
+		a.confirm = confirmState{}
+		switch c.kind {
+		case confirmQuit:
+			a.KillAll()
+			a.shouldQuit = true
+		case confirmDelete:
+			if e := a.Runs.Entry(c.id); e != nil && !e.IsLive() {
+				a.Runs.Remove(e.ID)
+				a.Runs.Sync()
+			}
+		}
+		return true
+	case 'n', 'N':
+		a.confirm = confirmState{}
+		return true
+	}
+	return true
+}
+
+func keyRune(k tea.Key) rune {
+	if len([]rune(k.Text)) == 1 {
+		return []rune(k.Text)[0]
+	}
+	if k.Code >= 0x20 && k.Code < tea.KeyExtended {
+		return k.Code
+	}
+	return 0
+}
+
+func (a *App) openSelected() bool {
+	e := a.Runs.Selected()
+	if e == nil {
+		return false
+	}
+	if e.IsLive() {
+		a.Runs.Keys = true
+		return true
+	}
+	e.Expanded = !e.Expanded
+	e.Scroll = 0
+	return true
+}
+
+func (a *App) killOrDelete() {
+	e := a.Runs.Selected()
+	if e == nil {
+		return
+	}
+	if e.IsLive() {
+		e.Run.Kill()
+		return
+	}
+	a.confirm = confirmState{kind: confirmDelete, id: e.ID}
+}
+
+// EnterTakeover gives the selected run the whole screen in its style.
+func (a *App) EnterTakeover(e *Entry) {
+	if e == nil || !e.IsLive() {
+		return
+	}
+	e.Run.Resize(a.takeoverSize(e.Style))
+	a.Runs.TakeoverID = e.ID
+	a.Runs.Keys = true
+	a.Runs.SelectID(e.ID)
+	if e.Style == Raw && a.Terminal != nil {
+		_ = a.Terminal.EnterRaw(e.Run, a.takeoverSize(e.Style))
+	}
+}
+
+// LeaveTakeover returns to the pane; the run keeps the keys while it lives.
+func (a *App) LeaveTakeover() {
+	e := a.Runs.Takeover()
+	if e == nil {
+		return
+	}
+	if e.Style == Raw && a.Terminal != nil {
+		_ = a.Terminal.LeaveRaw()
+	}
+	a.Runs.TakeoverID = 0
+	e.Run.Resize(a.Pane)
+	if !e.IsLive() {
+		a.Runs.Keys = false
+	}
+}
+
+// ToggleTakeover switches between the pane and full-screen takeover.
+func (a *App) ToggleTakeover() {
+	if a.Runs.TakeoverID != 0 {
+		a.LeaveTakeover()
+		return
+	}
+	if e := a.Runs.SelectedLive(); e != nil {
+		a.EnterTakeover(e)
+	}
+}
+
+// LeaveRun gives the keys back to the TUI.
+func (a *App) LeaveRun() {
+	a.LeaveTakeover()
+	a.Runs.Keys = false
+}
+
+// HandleMouse forwards a mouse event to the run that has the keys.
+func (a *App) HandleMouse(msg tea.MouseMsg) {
+	target := a.Runs.KeyTarget()
+	if target == nil || !target.Run.WantsMouse() {
+		return
+	}
+	origin := run.Point{X: 0, Y: 0}
+	if a.Runs.TakeoverID == 0 {
+		origin = run.Point{X: 23, Y: 2}
+	}
+	target.Run.SendMouse(msg, origin)
+}
+
+// HandlePaste forwards pasted text to the run that has the keys.
+func (a *App) HandlePaste(text string) {
+	if target := a.Runs.KeyTarget(); target != nil {
+		target.Run.SendPaste(text)
+	}
+}
+
+// HandleTerminalEvent reacts to a raw input notice. Only the toggle is caught
+// during raw takeover.
+func (a *App) HandleTerminalEvent(ev terminal.Event) {
+	if ev.Kind == terminal.Toggle && a.Runs.InRawTakeover() {
+		a.LeaveTakeover()
+	}
+}
+
+// KillAll kills every live run, waits for them to go, then kills their groups
+// so grandchildren cannot survive. Each is marked killed and its transcript
+// kept.
+func (a *App) KillAll() {
+	var ids []uint64
+	for _, e := range a.Runs.Entries {
+		if e.IsLive() {
+			e.Run.Kill()
+			ids = append(ids, e.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	deadline := time.Now().Add(run.KillGrace)
+	for time.Now().Before(deadline) && a.anyOfLive(ids) {
+		time.Sleep(10 * time.Millisecond)
+		for _, id := range ids {
+			if e := a.Runs.Entry(id); e != nil {
+				e.Run.Poll()
+			}
+		}
+	}
+	for _, id := range ids {
+		if e := a.Runs.Entry(id); e != nil {
+			e.Run.KillNow()
+		}
+	}
+	// Let the last output be read so the transcript is whole.
+	deadline = time.Now().Add(300 * time.Millisecond)
+	for time.Now().Before(deadline) && a.anyOfLive(ids) {
+		time.Sleep(10 * time.Millisecond)
+		for _, id := range ids {
+			if e := a.Runs.Entry(id); e != nil {
+				e.Run.Poll()
+			}
+		}
+	}
+	for _, id := range ids {
+		e := a.Runs.Entry(id)
+		if e == nil {
+			continue
+		}
+		e.Run.Poll()
+		if e.Run.Status().IsLive() {
+			// The PTY reader did not see EOF within the grace; still record
+			// the user's choice rather than leaving a ghost.
+			e.Run.KillNow()
+		}
+		a.finish(id, true)
+	}
+	a.Runs.Keys = false
+	a.Runs.Sync()
+}
+
+func (a *App) anyOfLive(ids []uint64) bool {
+	for _, id := range ids {
+		if e := a.Runs.Entry(id); e != nil && e.IsLive() {
+			return true
+		}
+	}
+	return false
+}
+
+// ConfirmPrompt is the question shown for a pending quit or delete.
+func (a *App) ConfirmPrompt() string {
+	switch a.confirm.kind {
+	case confirmQuit:
+		return fmt.Sprintf("kill %d live run and quit? y/n", a.LiveCount())
+	case confirmDelete:
+		return "delete this run? y/n"
+	default:
+		return ""
+	}
+}
+
+// Close releases every run's PTY and emulator.
+func (a *App) Close() {
+	for _, e := range a.Runs.Entries {
+		if e.Run != nil {
+			e.Run.Close()
+		}
+		if e.Scratch != nil {
+			_ = e.Scratch.Remove()
+		}
+	}
+}
+
+// Transcript returns a run's coloured transcript, or "" when there is none.
+func (a *App) Transcript(e *Entry) string {
+	if e == nil || e.Run == nil {
+		return ""
+	}
+	return e.Run.Transcript()
+}
+
+// ExportTranscript returns a run's transcript as plain text.
+func (a *App) ExportTranscript(e *Entry) string {
+	if e == nil || e.Run == nil {
+		return ""
+	}
+	return e.Run.PlainTranscript()
+}
