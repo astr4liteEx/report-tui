@@ -1,4 +1,5 @@
  report-tui   1 Findings  2 Pages  3 Scope  4 Evidence   3 findings  1 error  1 warning   /report
+
 ╭─ Pages ────────────────────────────────╮╭─ Preview ──────────────────────────────────────────────╮
 │                                        ││                                                        │
 │ P-001 Executive summary                ││ P-002  Methodology                                     │
@@ -6,18 +7,17 @@
 │ ▌P-002 Methodology  required           ││ pages/P-002-methodology.md                             │
 │                                        ││                                                        │
 │                                        ││ How the test was run.                                  │
+│                                        ││                                                        │
+│                                        ││ ## Overall risk                                        │
 ╰────────────────────────────────────────╯│                                                        │
-╭─ Problems ─────────────────────────────╮│ ## Overall risk                                        │
+╭─ Problems ─────────────────────────────╮│ Account takeover was possible.                         │
 │                                        ││                                                        │
-│ ▌✘ error sco…  findings/tls-weak.md:5  ││ Account takeover was possible.                         │
+│ ▌✘ error sco…  findings/tls-weak.md:5  ││                                                        │
 │ ▲ warning …  findings/xss-search.md:7  ││                                                        │
-│                                        ││                                                        │
-│                                        ││                                                        │
 ╰────────────────────────────────────────╯│                                                        │
 ╭─ Runs ─────────────────────────────────╮│                                                        │
 │                                        ││                                                        │
 │ No runs yet.                           ││                                                        │
-│                                        ││                                                        │
 │                                        ││                                                        │
 │                                        ││                                                        │
 ╰────────────────────────────────────────╯╰────────────────────────────────────────────────────────╯

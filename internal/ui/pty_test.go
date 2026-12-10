@@ -61,6 +61,16 @@ func untilScreen(t *testing.T, emu *cvt.SafeEmulator, text string, within time.D
 	}
 }
 
+// cellOf is the row and column of text's first cell on a screen of text.
+func cellOf(screen, text string) (row, col int) {
+	for y, line := range strings.Split(screen, "\n") {
+		if i := strings.Index(line, text); i >= 0 {
+			return y, len([]rune(line[:i]))
+		}
+	}
+	return -1, -1
+}
+
 func TestHostInARealPTY(t *testing.T) {
 	if _, err := exec.LookPath("sh"); err != nil {
 		t.Skip("sh not found")
@@ -89,8 +99,16 @@ func TestHostInARealPTY(t *testing.T) {
 	go func() { _, _ = io.Copy(emu, p) }()
 	t.Cleanup(func() { _ = emu.Close() })
 
-	if s := untilScreen(t, emu, "start:", 8*time.Second); !strings.Contains(s, "start:18 43") {
+	// 24 rows: the header, its blank row and the footer leave 21 for the
+	// boxes; the right panel's borders and the blank row under its top border
+	// leave 18. The run's first cell is under all of them, at row 4, and right
+	// of the left column, the border and its one-cell padding, at column 35.
+	s := untilScreen(t, emu, "start:", 8*time.Second)
+	if !strings.Contains(s, "start:18 43") {
 		t.Fatalf("pane did not start at its size:\n%s", s)
+	}
+	if row, col := cellOf(s, "start:18 43"); row != 4 || col != 35 {
+		t.Fatalf("the pane's first cell is at row %d, column %d, want 4, 35:\n%s", row, col, s)
 	}
 
 	if s := untilScreen(t, emu, "quiet", 5*time.Second); !strings.Contains(s, "quiet") {

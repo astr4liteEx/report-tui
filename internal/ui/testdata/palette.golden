@@ -2,6 +2,7 @@
      ╭─ palette ──────────────────────────────────────────────────────────────────────────────╮     
      │                                                                                        │     
      │ type to filter  /                                                                      │     
+     │                                                                                        │     
      │ chains                                                                                 │     
      │   edit  Open the selected finding or problem in your editor  e                         │     
      │   new-finding  Add a finding (report finding add)  n                                   │     
@@ -14,11 +15,10 @@
      │   add-evidence  Copy a file in as the selected finding's or page's evidence (report e… │     
      │   prune-evidence  Delete the evidence files nothing references (report evidence prune… │     
      │   jump  Go somewhere  ctrl-j                                                           │     
+     │                                                                                        │     
      │ plugins                                                                                │     
      │   greet  Say hello                                                                     │     
-     │ report                                                                                 │     
-     │   version  Show the version                                                            │     
-     │ ▸ finding  <id> [--json]                                                               │     
      │                                                                                        │     
+     │ report                                                                                 │     
      ╰────────────────────────────────────────────────────────────────────────────────────────╯     
                                                                                                     

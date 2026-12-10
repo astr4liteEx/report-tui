@@ -252,10 +252,30 @@ func NewWithConfig(root, path string, view *report.ReportView, client *report.Cl
 	return a
 }
 
+// paneFor is the run pane's size on a w by h screen: the right panel's inside
+// as frameFor lays it out with the header's banner but without a passing toast
+// or notice, so the run's screen sits under the blank row inside the panel's
+// top border and ends on the row above its bottom border.
 func (a *App) paneFor(w, h int) run.Size {
-	// The right panel uses the rows between the header and footer; a blank
-	// row above and below its content keeps the run's screen off the border.
-	return run.Size{Rows: max(5, panelRows(max(3, h-2))), Cols: max(20, w-a.leftWidthFor(w)-4)}
+	f := a.frameFor(h, a.bannerLines())
+	return run.Size{Rows: max(5, boxRows(f.body, f.pad)), Cols: max(20, w-a.leftWidthFor(w)-4)}
+}
+
+// syncPane keeps live pane runs at the pane's size. The layout gives up its
+// blank rows as Problems and Runs grow on a short screen, so the size can
+// change after a run starts or the report reloads, not only on a resize.
+func (a *App) syncPane() {
+	pane := a.paneFor(a.Width, a.Height)
+	if pane == a.Pane {
+		return
+	}
+	a.Pane = pane
+	a.Runs.Pane = pane
+	for _, e := range a.Runs.Entries {
+		if e.IsLive() && a.Runs.TakeoverID != e.ID {
+			e.Run.Resize(pane)
+		}
+	}
 }
 
 // leftWidthFor is the left column's width: about two fifths, as the Rust
@@ -817,6 +837,14 @@ func (a *App) MouseMode() tea.MouseMode {
 	return tea.MouseModeNone
 }
 
+// paneOrigin is the screen cell of the run pane's first row and column: after
+// the left column, the right panel's border and its one-cell padding; under
+// the header's lines, its blank row, the top border and the blank row inside.
+func (a *App) paneOrigin() run.Point {
+	f := a.frame()
+	return run.Point{X: a.leftWidth() + 2, Y: f.header + f.gap + 1 + f.pad}
+}
+
 // HandleMouse forwards a mouse event to the run that has the keys.
 func (a *App) HandleMouse(msg tea.MouseMsg) {
 	target := a.Runs.KeyTarget()
@@ -825,9 +853,7 @@ func (a *App) HandleMouse(msg tea.MouseMsg) {
 	}
 	origin := run.Point{X: 0, Y: 0}
 	if a.Runs.TakeoverID == 0 {
-		// The right pane's content starts after the left column, the panel
-		// border and its one-cell padding, under the header and top border.
-		origin = run.Point{X: a.leftWidth() + 2, Y: 2}
+		origin = a.paneOrigin()
 	}
 	target.Run.SendMouse(msg, origin)
 }

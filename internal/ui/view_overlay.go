@@ -15,7 +15,16 @@ func (a *App) overlayView() string {
 	w := max(24, a.Width)
 	h := max(6, a.Height)
 	innerW := max(20, min(90, w-4))
-	rows := panelRows(h - 2)
+	// The box leaves a row above and below it; like every box it keeps one
+	// blank row under its top border when it has room.
+	boxH := h - 2
+	pad := boxPadding(boxH)
+	var toast []string
+	if a.toast != "" {
+		toast = []string{a.Theme.Error(termCut(" ⚠ "+a.toast, innerW-4)), ""}
+	}
+	// What the help and the palette may fill under a toast.
+	rows := max(1, boxRows(boxH, pad)-len(toast))
 	title := "palette"
 	lines := []string{}
 	switch {
@@ -46,13 +55,11 @@ func (a *App) overlayView() string {
 			lines = strings.Split(a.Palette.P.View(a.Theme, innerW-4, rows), "\n")
 		}
 	}
-	if a.toast != "" {
-		lines = append([]string{a.Theme.Error(termCut(" ⚠ "+a.toast, innerW-4)), ""}, lines...)
-	}
-	panel := a.panel(title, true, innerW, h-2, lines)
+	lines = append(toast, lines...)
+	panel := a.panel(title, true, innerW, boxH, pad, lines)
 	// Centre the panel.
 	left := max(0, (w-innerW)/2)
-	top := max(0, (h-(h-2))/2)
+	top := max(0, (h-boxH)/2)
 	return padLines(panel, left, top, w, h)
 }
 

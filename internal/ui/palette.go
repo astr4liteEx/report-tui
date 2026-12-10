@@ -150,77 +150,11 @@ func (a *App) paletteRows() []tui.Row {
 	a.Palette.P.Kinds = tui.DefaultKinds()
 	a.Palette.P.Recent = a.Recent
 	a.Palette.P.Loading = a.paletteLoading()
-	if strings.TrimSpace(a.Palette.P.Query) != "" {
-		return a.Palette.P.Rows()
-	}
 	// With an empty query, a used command is under Recent and still in its
-	// group, as the Rust palette has it; chainkit's grouped order would move
-	// it out of the group.
-	return groupedRows(a.Palette.P.Entries, a.Recent, a.paletteLoading(), a.Palette.P.Open, tui.DefaultKinds())
-}
-
-// groupedRows is the empty-query order: recents first, then each group, with
-// used entries kept in their group and report nouns folded.
-func groupedRows(entries []tui.Entry, recent []string, loading bool, open []string, kinds []tui.Kind) []tui.Row {
-	rows := []tui.Row{}
-	for _, id := range recent {
-		for i, e := range entries {
-			if e.ID() == id {
-				rows = append(rows, tui.Row{Kind: tui.RowEntry, Entry: i})
-				break
-			}
-		}
-	}
-	if len(rows) > 0 {
-		rows = append([]tui.Row{{Kind: tui.RowHeader, Header: "recent"}}, rows...)
-	}
-	folded := func(name string) bool {
-		n := 0
-		for _, e := range entries {
-			if e.Fold == name {
-				n++
-			}
-		}
-		return n > 1
-	}
-	for _, kind := range kinds {
-		var members []tui.Row
-		folds := map[string]bool{}
-		for i, e := range entries {
-			if e.Kind != kind {
-				continue
-			}
-			if e.Fold != "" && folded(e.Fold) {
-				if folds[e.Fold] {
-					continue
-				}
-				folds[e.Fold] = true
-				members = append(members, tui.Row{Kind: tui.RowFold, Fold: i})
-				for _, name := range open {
-					if name != e.Fold {
-						continue
-					}
-					for j, a := range entries {
-						if a.Kind == kind && a.Fold == e.Fold {
-							members = append(members, tui.Row{Kind: tui.RowMember, Member: j})
-						}
-					}
-				}
-				continue
-			}
-			members = append(members, tui.Row{Kind: tui.RowEntry, Entry: i})
-		}
-		loadingHere := loading && kind == tui.PluginKind
-		if len(members) == 0 && !loadingHere {
-			continue
-		}
-		rows = append(rows, tui.Row{Kind: tui.RowHeader, Header: kind.Group})
-		rows = append(rows, members...)
-		if loadingHere {
-			rows = append(rows, tui.Row{Kind: tui.RowLoading})
-		}
-	}
-	return rows
+	// group, as the Rust palette has it. The view, the highlight and the
+	// keys all read these same rows.
+	a.Palette.P.RecentInGroups = true
+	return a.Palette.P.Rows()
 }
 
 func (a *App) clampPalette() {

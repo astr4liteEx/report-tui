@@ -63,21 +63,63 @@ listed below.
   for both the default charm and terminal themes. Test:
   `TestColoursReachTheRealTerminal`.
 
-## Post-audit visual fix: panel padding
+## Post-audit visual fix: spacing (10.6, revised in 12.2)
 
-The user reported that content sat directly on the top and bottom borders of
-every box. The Rust screen draws its lists flush too, so this is a deliberate
-visual change rather than copied Rust behaviour. `panelBottom` now keeps one
-blank row inside each border when a box has at least seven rows; a shorter box
-drops the padding rather than a content row. The layout heights reserve those
-rows, so Problems still shows both rows at 80x24, and the emulated run pane is
-18 rows rather than 20 to match the right panel's content. Previews, overlays
-and the run pane share the rule. Tests:
-`TestPanelsKeepVerticalPaddingAt80x24` and
-`TestShortTerminalDropsPaddingInsteadOfRows`; the layout goldens and
-`TestHostInARealPTY` pane sizes were updated. The colour PTY test now uses one
-reader that writes the raw capture before the emulator, so a screen match
-cannot race the colour check.
+After the audit the user reported content sitting directly on the top and
+bottom borders of every box, and 10.6 added a blank row inside both borders.
+Reviewing it in step 12.2, the user found that a little much and named the
+real problems: the command palette's headings, and the header sitting on the
+boxes. The Rust screen drew lists flush with no header gap, so these are
+deliberate visual changes. The rules now:
+
+- **Boxes** keep one blank row under the top border and none above the bottom
+  border, so a full box's last row sits on its border. The one-cell padding
+  left and right is unchanged. In the main views every box keeps or drops the
+  blank row together, so the top-left box and the right panel start their
+  content on the same row. An overlay (palette, form, help, key guide, theme
+  and list pickers) keeps it while its box has at least six rows; a shorter box
+  keeps its rows instead.
+- **The header** has one blank row under its last line (title, banner, toast or
+  notice) in every main view: Findings, Pages, Scope, Evidence, the Problems
+  and Runs panels and the expanded preview.
+- **Short screens** give up rows in this order: the boxes' blank rows, then the
+  header's blank row, then content rows. The choice uses the tallest left
+  column for every view, Findings over Problems and Runs at their wanted sizes
+  (the list three rows, Problems one per problem from one to five as in the
+  Rust screen, Runs three to four), so switching views never moves a box. At 24
+  rows or more, without a banner, toast or notice, both always fit. With the
+  test report (two problems, no runs) 80x20 keeps both, 80x17 to 80x19 keep
+  the header's blank row only and 80x16 or shorter keep neither.
+- **The run pane** is the right panel's inside on a screen without a toast or
+  notice: 18x43 at 80x24, 30 rows at 120x36, 13 at 80x18 and 8 at 80x12. It
+  follows the layout when a run starts or the report reloads, not only on a
+  resize (`syncPane` runs after every message). Mouse events for a run are
+  measured from `paneOrigin`, taken from the same layout; it had stayed at the
+  pre-padding row 2, one row above the run's screen.
+- **The palette** (drawn by `chainkit/tui`) has one blank row between the query
+  line and the first heading and before every later heading; a typed query
+  keeps the row under the query. Blank rows and headings are never highlighted:
+  up/down, scrolling, folding, recents and filtering count entries only, and a
+  scrolled list never opens on a second blank row. A palette under 12 rows
+  (`tui.PaletteSpacingRows`, a terminal under 17 rows) drops the blank rows and
+  keeps the headings. The palette now gets the rows a toast leaves, so a
+  scrolled highlight is never cut off.
+- **Recents** were drawn from chainkit's order, which moves a recent entry out
+  of its group, while the keys used report-tui's order, which keeps it there.
+  With a recent command the highlight was one row off from what `enter` ran and
+  the last entry could not be reached. `Palette.RecentInGroups` now gives the
+  drawing and the keys the same rows.
+
+Tests: `TestBoxesKeepTopPaddingOnlyAt80x24`,
+`TestPanelFillsDownToItsBottomBorder`, `TestHeaderGapInEveryMainView` (80x24,
+120x36, 80x18, 80x12), `TestHeaderGapFollowsTheHeadersOwnLines`,
+`TestShortTerminalDropsBlankRowsBeforeContentRows`,
+`TestSideBySideBoxesStartTheirRowsTogether`, `TestRunPaneFollowsTheLayout`,
+`TestOverlayKeepsTopPaddingOnly`, the palette tests in
+`internal/ui/palette_spacing_test.go` and chainkit's palette tests; the layout
+goldens were updated and `TestHostInARealPTY` also checks where the pane's
+first cell lands. The colour PTY test uses one reader that writes the raw
+capture before the emulator, so a screen match cannot race the colour check.
 
 ## Missing: write-chain end-to-end round-trips
 

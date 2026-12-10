@@ -57,8 +57,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.App.HandleTerminalEvent(v.event)
 	case tickMsg:
 		m.App.Tick()
+		m.App.syncPane()
 		return m, m.tick()
 	}
+	// A new run or a reload can change the layout's blank rows.
+	m.App.syncPane()
 	if m.App.TakeFullRedraw() {
 		return m, tea.ClearScreen
 	}

@@ -1,4 +1,5 @@
  report-tui   1 Findings  2 Pages  3 Scope  4 Evidence   3 findings  1 error  1 warning   /report
+
 ╭─ Findings  1 critical  1 high  1 low ──╮╭─ Preview ──────────────────────────────────────────────╮
 │                                        ││                                                        │
 │ ▌F-003 ● critical SQL injection in lo… ││ F-003  SQL injection in login                          │
@@ -6,19 +7,18 @@
 │ F-001 ● low Reflected XSS in search    ││ findings/sqli-login.md                                 │
 │                                        ││                                                        │
 │                                        ││ ## Description                                         │
-╰────────────────────────────────────────╯│ The user parameter of /login is concatenated into a    │
-╭─ Problems ─────────────────────────────╮│ SQL query.                                             │
-│                                        ││ • Detail 1.                                            │
-│ ▌✘ error sco…  findings/tls-weak.md:5  ││ • Detail 2.                                            │
-│ ▲ warning …  findings/xss-search.md:7  ││ • Detail 3.                                            │
-│                                        ││ • Detail 4.                                            │
-│                                        ││ • Detail 5.                                            │
+│                                        ││ The user parameter of /login is concatenated into a    │
+│                                        ││ SQL query.                                             │
+╰────────────────────────────────────────╯│ • Detail 1.                                            │
+╭─ Problems ─────────────────────────────╮│ • Detail 2.                                            │
+│                                        ││ • Detail 3.                                            │
+│ ▌✘ error sco…  findings/tls-weak.md:5  ││ • Detail 4.                                            │
+│ ▲ warning …  findings/xss-search.md:7  ││ • Detail 5.                                            │
 ╰────────────────────────────────────────╯│ • Detail 6.                                            │
 ╭─ Runs ─────────────────────────────────╮│ • Detail 7.                                            │
 │                                        ││ • Detail 8.                                            │
 │ No runs yet.                           ││ • Detail 9.                                            │
 │                                        ││ • Detail 10.                                           │
 │                                        ││ • Detail 11.                                           │
-│                                        ││                                                        │
 ╰────────────────────────────────────────╯╰────────────────────────────────────────────────────────╯
  / palette · ? help · enter open · n/s/d write · e edit · v validate · q quit

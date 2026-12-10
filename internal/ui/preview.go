@@ -37,7 +37,8 @@ func (a *App) previewWidth() int {
 
 // previewHeight is the content height of the right panel.
 func (a *App) previewHeight() int {
-	return max(1, panelRows(a.bodyHeight()))
+	f := a.frame()
+	return max(1, boxRows(f.body, f.pad))
 }
 
 func (a *App) scrollMax() int {
