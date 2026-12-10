@@ -10,9 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/record"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 func writeConfig(t *testing.T, f fixture, text string) string {
@@ -32,14 +32,14 @@ func fakeCommands() *commandListing {
 func reportCommands() report.Commands {
 	return report.Commands{
 		Builtins: []record.Command{
-			{Name: "version", Source: "builtin", Description: record.Description{Summary: "Show the version", Usage: "rpt version"}},
+			{Name: "version", Source: "builtin", Description: record.Description{Summary: "Show the version", Usage: "report version"}},
 			{Name: "finding", Source: "builtin", Description: record.Description{
 				Summary: "Findings",
-				Usage:   "rpt finding get <id> [--json], or rpt finding add < records.jsonl, or rpt finding set <id> severity <level>",
+				Usage:   "report finding get <id> [--json], or report finding add < records.jsonl, or report finding set <id> severity <level>",
 			}},
-			{Name: "scope", Source: "builtin", Description: record.Description{Summary: "Scope", Usage: "rpt scope match < records.jsonl"}},
+			{Name: "scope", Source: "builtin", Description: record.Description{Summary: "Scope", Usage: "report scope match < records.jsonl"}},
 		},
-		Plugins: []record.Command{{Name: "greet", Source: "extension", Description: record.Description{Summary: "Say hello", Usage: "rpt greet <name>"}}},
+		Plugins: []record.Command{{Name: "greet", Source: "extension", Description: record.Description{Summary: "Say hello", Usage: "report greet <name>"}}},
 	}
 }
 
@@ -69,7 +69,7 @@ func TestPaletteGroupsFoldRankingAndRecents(t *testing.T) {
 	f.app.commands = fakeCommands()
 	typeKey(f.app, '/', "/")
 	out := screen(f.app)
-	for _, want := range []string{"chains", "jump", "plugins", "greet", "rpt", "finding", "TUI actions"} {
+	for _, want := range []string{"chains", "jump", "plugins", "greet", "report", "finding", "TUI actions"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("palette lacks %q:\n%s", want, out)
 		}
@@ -87,7 +87,7 @@ func TestPaletteGroupsFoldRankingAndRecents(t *testing.T) {
 	if !ok || entry.Name != "finding set" {
 		t.Fatalf("selected = %+v", entry)
 	}
-	// Empty query groups the rpt noun as one fold, unwrapping to its actions.
+	// Empty query groups the report noun as one fold, unwrapping to its actions.
 	f.app.Palette.P.Query = ""
 	f.app.Palette.P.Sel = 0
 	rows = aRows(f.app)
@@ -132,7 +132,7 @@ func TestPaletteGroupsFoldRankingAndRecents(t *testing.T) {
 	if len(rows) < 2 || rows[0].Header != "recent" || rows[1].Kind != tui.RowEntry {
 		t.Fatalf("recent rows = %+v", rows)
 	}
-	// stdin-only rpt commands get no rows.
+	// stdin-only report commands get no rows.
 	for _, e := range f.app.Palette.P.Entries {
 		if e.Kind == tui.RptKind && strings.Contains(e.Name, "scope") {
 			t.Fatalf("stdin-only scope row offered: %+v", e)
@@ -181,7 +181,7 @@ func TestPaletteArgumentLineAndPluginRun(t *testing.T) {
 		t.Fatal("palette stayed open")
 	}
 	e := f.app.Selected()
-	if e == nil || !strings.Contains(e.Label, "rpt greet bob") {
+	if e == nil || !strings.Contains(e.Label, "report greet bob") {
 		t.Fatalf("run = %+v", e)
 	}
 	if f.app.Recent[0] != "plugin greet" {
@@ -483,7 +483,7 @@ func TestCustomFilePickerAndQuoting(t *testing.T) {
 	f.app.FilePicker = "echo 'my pick.txt'"
 	a := f.app
 	a.openPalette()
-	a.Palette.Args = tui.NewArgLine(tui.Entry{Kind: tui.PluginKind, Name: "x"}, "rpt")
+	a.Palette.Args = tui.NewArgLine(tui.Entry{Kind: tui.PluginKind, Name: "x"}, "report")
 	a.pickFile(pickArgs)
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
@@ -749,8 +749,8 @@ func TestThemeFilesAndBadColours(t *testing.T) {
 func TestPluginSettingsOffersInstalledPlugins(t *testing.T) {
 	f := newFixture(t)
 	bin := fakeUIRpt(t, `case "$*" in
-*"help --json"*) echo '{"kind":"command","name":"greet","source":"extension","description":{"summary":"Say hello","usage":"rpt greet <name>"}}'; exit 0;;
-*"config get --lines --json"*) echo '{"kind":"config","rev":"r1","x-greet":{},"lines":{"file":"`+f.root+`/rpt.yaml","keys":{"x-greet":{"line":4,"column":1}}}}'; exit 0;;
+*"help --json"*) echo '{"kind":"command","name":"greet","source":"extension","description":{"summary":"Say hello","usage":"report greet <name>"}}'; exit 0;;
+*"config get --lines --json"*) echo '{"kind":"config","rev":"r1","x-greet":{},"lines":{"file":"`+f.root+`/report.yaml","keys":{"x-greet":{"line":4,"column":1}}}}'; exit 0;;
 *) echo "unexpected: $*" >&2; exit 2;;
 esac`)
 	f.app.Client = report.NewClient(bin, f.root)
@@ -778,7 +778,7 @@ esac`)
 	f.app.EditorVisual = "true"
 	f.app.formKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	e := f.app.Selected()
-	if e == nil || !strings.Contains(e.Label, "edit ") || !strings.Contains(e.Label, "rpt.yaml") {
+	if e == nil || !strings.Contains(e.Label, "edit ") || !strings.Contains(e.Label, "report.yaml") {
 		t.Fatalf("editor run = %+v", e)
 	}
 }
@@ -786,7 +786,7 @@ esac`)
 func fakeUIRpt(t *testing.T, body string) string {
 	t.Helper()
 	dir := t.TempDir()
-	path := filepath.Join(dir, "rpt")
+	path := filepath.Join(dir, "report")
 	script := "#!/bin/sh\n" + body
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
@@ -819,7 +819,7 @@ func TestPaletteRunsANoArgumentCommandAtOnce(t *testing.T) {
 	if f.app.Palette != nil {
 		t.Fatal("palette opened an argument line for a bare command")
 	}
-	if e := f.app.Selected(); e == nil || e.Label != "rpt version" {
+	if e := f.app.Selected(); e == nil || e.Label != "report version" {
 		t.Fatalf("run = %+v", e)
 	}
 }

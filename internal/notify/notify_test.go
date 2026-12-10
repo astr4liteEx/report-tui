@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/history"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/history"
 )
 
 func ok() history.Ended { return history.Ended{Kind: history.EndedExited} }
@@ -72,13 +72,13 @@ func TestDesktopNotificationsChooseOscNineOrSevenAndWrapTmux(t *testing.T) {
 	if got := string(Desktop("✔ done", term("xterm-256color", false, false))); got != "\x1b]9;✔ done\x1b\\" {
 		t.Fatalf("OSC 9 = %q", got)
 	}
-	if got := string(Desktop("hi", term("foot", false, false))); got != "\x1b]777;notify;rpt-tui;hi\x1b\\" {
+	if got := string(Desktop("hi", term("foot", false, false))); got != "\x1b]777;notify;report-tui;hi\x1b\\" {
 		t.Fatalf("foot = %q", got)
 	}
-	if got := string(Desktop("hi", term("rxvt-unicode-256color", false, false))); got != "\x1b]777;notify;rpt-tui;hi\x1b\\" {
+	if got := string(Desktop("hi", term("rxvt-unicode-256color", false, false))); got != "\x1b]777;notify;report-tui;hi\x1b\\" {
 		t.Fatalf("rxvt = %q", got)
 	}
-	if got := string(Desktop("hi", term("xterm", true, false))); got != "\x1b]777;notify;rpt-tui;hi\x1b\\" {
+	if got := string(Desktop("hi", term("xterm", true, false))); got != "\x1b]777;notify;report-tui;hi\x1b\\" {
 		t.Fatalf("VTE = %q", got)
 	}
 	if got := string(Desktop("hi", term("tmux-256color", false, true))); got != "\x1bPtmux;\x1b\x1b]9;hi\x1b\x1b\\\x1b\\" {
@@ -94,7 +94,7 @@ func TestTheCommandIsToldAboutTheRun(t *testing.T) {
 		return end(ended, secs, false, nil).CommandEnv("/r/acme")
 	}
 	got := env(history.Ended{Kind: history.EndedExited, Code: 4, FailedStep: 1}, 61)
-	want := []string{"RUN_NAME=import", "RUN_STATUS=failed", "RUN_EXIT=4", "RUN_DURATION=61", "RPT_REPORT_DIR=/r/acme"}
+	want := []string{"RUN_NAME=import", "RUN_STATUS=failed", "RUN_EXIT=4", "RUN_DURATION=61", "REPORT_REPORT_DIR=/r/acme"}
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("env = %v", got)
@@ -114,7 +114,7 @@ func TestDesktopNotificationsWrapForTmuxAndTheDocsSayWhy(t *testing.T) {
 	if got != "\x1bPtmux;\x1b\x1b]9;hi\x1b\x1b\\\x1b\\" {
 		t.Fatalf("tmux = %q", got)
 	}
-	// rpt-tui writes the passthrough sequence; it never changes tmux itself.
+	// report-tui writes the passthrough sequence; it never changes tmux itself.
 	if strings.Contains(got, "set -g") || strings.Contains(got, "allow-passthrough") {
 		t.Fatalf("a notification tried to change tmux: %q", got)
 	}
@@ -123,7 +123,7 @@ func TestDesktopNotificationsWrapForTmuxAndTheDocsSayWhy(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc := string(data)
-	for _, want := range []string{"set -g allow-passthrough on", "rpt-tui does not change tmux settings"} {
+	for _, want := range []string{"set -g allow-passthrough on", "report-tui does not change tmux settings"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("docs/config.md lacks %q", want)
 		}

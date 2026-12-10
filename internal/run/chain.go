@@ -3,7 +3,7 @@ package run
 import (
 	"path/filepath"
 
-	"github.com/astr4liteEx/rpt-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/config"
 )
 
 // chainDriver runs each step in bash -o pipefail, printing the headers of a
@@ -27,7 +27,7 @@ exit 0`
 // StepsLaunch is a chain's steps as one run, with env added and RUN_TMP set
 // to the scratch folder's tmp.
 func StepsLaunch(steps []config.Step, env []string, cwd string, scratch *Scratch) *Launch {
-	argv := []string{"bash", "-c", chainDriver, "rpt-tui-chain", filepath.Join(scratch.Dir(), "failed-step")}
+	argv := []string{"bash", "-c", chainDriver, "report-tui-chain", filepath.Join(scratch.Dir(), "failed-step")}
 	for _, s := range steps {
 		allow := "0"
 		if s.AllowFailure {

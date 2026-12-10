@@ -11,8 +11,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
-	"github.com/astr4liteEx/rpt-tui/internal/terminal"
+	"github.com/astr4liteEx/report-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/terminal"
 )
 
 func press(a *App, code rune, text string, mod tea.KeyMod) {
@@ -335,7 +335,7 @@ func TestRawTakeoverUsesTheRealTerminalAndReturns(t *testing.T) {
 }
 
 func TestRunEnvReportFolderRunTmpAndNoInheritedSelection(t *testing.T) {
-	t.Setenv("RPT_FINDING_ID", "leaked")
+	t.Setenv("REPORT_FINDING_ID", "leaked")
 	root := t.TempDir()
 	a := New(root)
 	a.SetSize(240, 24)
@@ -345,7 +345,7 @@ func TestRunEnvReportFolderRunTmpAndNoInheritedSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	tmp := scratch.RunTmp()
-	e, err := a.LaunchScratch("env", []string{"sh", "-c", `echo "report=$RPT_REPORT_DIR tmp=$RUN_TMP sel=${RPT_FINDING_ID-unset}"; sleep 1`}, Pane(), scratch)
+	e, err := a.LaunchScratch("env", []string{"sh", "-c", `echo "report=$REPORT_REPORT_DIR tmp=$RUN_TMP sel=${REPORT_FINDING_ID-unset}"; sleep 1`}, Pane(), scratch)
 	if err != nil {
 		t.Fatal(err)
 	}

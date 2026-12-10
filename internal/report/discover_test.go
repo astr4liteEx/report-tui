@@ -8,11 +8,11 @@ import (
 	"time"
 )
 
-// fakeRpt writes an executable shell script standing in for rpt.
+// fakeRpt writes an executable shell script standing in for report.
 func fakeRpt(t *testing.T, script string) (dir, bin string) {
 	t.Helper()
 	dir = t.TempDir()
-	bin = filepath.Join(dir, "rpt")
+	bin = filepath.Join(dir, "report")
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -30,11 +30,11 @@ func resolved(t *testing.T, script string) (*Resolved, *Failure) {
 
 func TestFindOnPathSkipsRelativeEntries(t *testing.T) {
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "rpt")
+	bin := filepath.Join(dir, "report")
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if got := FindOnPath(".:relative:"+dir, "rpt"); got != bin {
+	if got := FindOnPath(".:relative:"+dir, "report"); got != bin {
 		t.Fatalf("FindOnPath = %q, want %q", got, bin)
 	}
 	if got := FindOnPath(dir, "nope"); got != "" {
@@ -45,27 +45,27 @@ func TestFindOnPathSkipsRelativeEntries(t *testing.T) {
 func TestMissingRptIsAnExitTwoMessage(t *testing.T) {
 	d := Discoverer{Cwd: t.TempDir(), Path: "/nonexistent", Timeout: time.Second}
 	_, fail := d.Resolve()
-	if fail == nil || fail.Code != 2 || fail.Text != "rpt-tui: rpt not found on PATH" {
+	if fail == nil || fail.Code != 2 || fail.Text != "report-tui: report not found on PATH" {
 		t.Fatalf("failure = %+v", fail)
 	}
 }
 
 func TestOldRptIsRefusedWithBothValues(t *testing.T) {
 	_, fail := resolved(t, `echo '{"kind":"version","schema_version":1,"version":"v0.1.2","format":1}'; exit 0`)
-	want := "rpt-tui: rpt-tui needs rpt v0.2.0 or newer, with record schema 3 (found v0.1.2, schema 1)"
+	want := "report-tui: report-tui needs report v0.2.0 or newer, with record schema 3 (found v0.1.2, schema 1)"
 	if fail == nil || fail.Code != 2 || fail.Text != want {
 		t.Fatalf("failure = %+v, want %q", fail, want)
 	}
 }
 
 func TestVersionIsAskedWithoutRptReportDir(t *testing.T) {
-	dir, bin := fakeRpt(t, `if [ -n "$RPT_REPORT_DIR" ]; then echo 'refused' >&2; exit 3; fi
+	dir, bin := fakeRpt(t, `if [ -n "$REPORT_REPORT_DIR" ]; then echo 'refused' >&2; exit 3; fi
 echo '`+versionJSON+`'`)
 	d := Discoverer{Bin: bin, Cwd: dir, ReportDir: dir, Path: os.Getenv("PATH"), Timeout: time.Second}
-	// The version call must succeed even though RPT_REPORT_DIR is set for the
+	// The version call must succeed even though REPORT_REPORT_DIR is set for the
 	// current-report call.
 	if _, err := d.version(); err != nil {
-		t.Fatalf("version with RPT_REPORT_DIR: %v", err)
+		t.Fatalf("version with REPORT_REPORT_DIR: %v", err)
 	}
 }
 
@@ -94,7 +94,7 @@ func TestResolveReportsNoReportAndListsNearby(t *testing.T) {
 	}
 	_, bin := fakeRpt(t, `case "$*" in
 *"version --json"*) echo '`+versionJSON+`'; exit 0;;
-*"ls --current --json"*) echo 'rpt: no report: run inside' >&2; exit 1;;
+*"ls --current --json"*) echo 'report: no report: run inside' >&2; exit 1;;
 *"ls --json"*) echo '{"kind":"location","schema_version":3,"path":"`+root1+`","format":2,"findings":3}'; echo '{"kind":"location","schema_version":3,"path":"`+root2+`"}'; exit 0;;
 *) exit 2;;
 esac`)
@@ -103,7 +103,7 @@ esac`)
 	if fail == nil || fail.Code != 2 {
 		t.Fatalf("failure = %+v", fail)
 	}
-	for _, want := range []string{"no report here", root1, "3 findings", root2, "rpt.yaml doesn't parse", "set RPT_REPORT_DIR"} {
+	for _, want := range []string{"no report here", root1, "3 findings", root2, "report.yaml doesn't parse", "set REPORT_REPORT_DIR"} {
 		if !strings.Contains(fail.Text, want) {
 			t.Errorf("message lacks %q:\n%s", want, fail.Text)
 		}
@@ -113,12 +113,12 @@ esac`)
 func TestResolvePlainNoReportWhenListingFails(t *testing.T) {
 	_, bin := fakeRpt(t, `case "$*" in
 *"version --json"*) echo '`+versionJSON+`'; exit 0;;
-*"ls --current --json"*) echo 'rpt: no report' >&2; exit 1;;
-*) echo 'rpt: ls broke' >&2; exit 2;;
+*"ls --current --json"*) echo 'report: no report' >&2; exit 1;;
+*) echo 'report: ls broke' >&2; exit 2;;
 esac`)
 	d := Discoverer{Bin: bin, Cwd: t.TempDir(), Path: os.Getenv("PATH"), Timeout: time.Second}
 	_, fail := d.Resolve()
-	if fail == nil || !strings.HasPrefix(fail.Text, "rpt-tui: no report: run inside") {
+	if fail == nil || !strings.HasPrefix(fail.Text, "report-tui: no report: run inside") {
 		t.Fatalf("failure = %+v", fail)
 	}
 }
@@ -127,12 +127,12 @@ func TestResolveRptReportDirRejectionShowsReason(t *testing.T) {
 	dir := t.TempDir()
 	_, bin := fakeRpt(t, `case "$*" in
 *"version --json"*) echo '`+versionJSON+`'; exit 0;;
-*"ls --current --json"*) echo '{"kind":"location","schema_version":3,"path":"`+dir+`"}'; echo '{"kind":"problem","path":"`+dir+`","rule":"readable","level":"warning","message":"not a report: no rpt.yaml","command":"ls"}'; exit 0;;
+*"ls --current --json"*) echo '{"kind":"location","schema_version":3,"path":"`+dir+`"}'; echo '{"kind":"problem","path":"`+dir+`","rule":"readable","level":"warning","message":"not a report: no report.yaml","command":"ls"}'; exit 0;;
 *) exit 2;;
 esac`)
 	d := Discoverer{Bin: bin, Cwd: dir, ReportDir: dir, Path: os.Getenv("PATH"), Timeout: time.Second}
 	_, fail := d.Resolve()
-	want := "rpt-tui: RPT_REPORT_DIR is set, but rpt says: not a report: no rpt.yaml"
+	want := "report-tui: REPORT_REPORT_DIR is set, but report says: not a report: no report.yaml"
 	if fail == nil || fail.Text != want {
 		t.Fatalf("failure = %+v, want %q", fail, want)
 	}
@@ -141,11 +141,11 @@ esac`)
 func TestResolveCurrentFailureNamesOldRpt(t *testing.T) {
 	_, bin := fakeRpt(t, `case "$*" in
 *"version --json"*) echo '`+versionJSON+`'; exit 0;;
-*) echo 'rpt: something broke' >&2; exit 2;;
+*) echo 'report: something broke' >&2; exit 2;;
 esac`)
 	d := Discoverer{Bin: bin, Cwd: t.TempDir(), Path: os.Getenv("PATH"), Timeout: time.Second}
 	_, fail := d.Resolve()
-	if fail == nil || !strings.HasPrefix(fail.Text, "rpt-tui: rpt ls --current exited 2: rpt: something broke") ||
+	if fail == nil || !strings.HasPrefix(fail.Text, "report-tui: report ls --current exited 2: report: something broke") ||
 		!strings.Contains(fail.Text, "from before `ls --current`") {
 		t.Fatalf("failure = %+v", fail)
 	}
@@ -163,6 +163,6 @@ esac`)
 		t.Fatalf("failure = %+v", fail)
 	}
 	if time.Since(start) > 5*time.Second {
-		t.Fatalf("deadline did not stop rpt promptly: %s", time.Since(start))
+		t.Fatalf("deadline did not stop report promptly: %s", time.Since(start))
 	}
 }

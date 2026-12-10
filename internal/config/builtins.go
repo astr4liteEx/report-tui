@@ -50,63 +50,63 @@ func BuiltinChains(severities []string) []Chain {
 			return c
 		}(),
 		func() Chain {
-			c := def("new-finding", "Add a finding (rpt finding add)")
+			c := def("new-finding", "Add a finding (report finding add)")
 			c.Params = []Param{text("TITLE", true),
 				func() Param { p := choice("SEVERITY", severities); p.Default, p.HasDefault = first, true; return p }(),
 				{Name: "TARGETS", Kind: KindScope}}
-			c.Steps = []Step{{Run: `set -f; set --; IFS=", "; for t in $TARGETS; do [ -n "$t" ] && set -- "$@" --target "$t"; done; unset IFS; rpt finding add --title "$TITLE" --severity "$SEVERITY" "$@"`}}
+			c.Steps = []Step{{Run: `set -f; set --; IFS=", "; for t in $TARGETS; do [ -n "$t" ] && set -- "$@" --target "$t"; done; unset IFS; report finding add --title "$TITLE" --severity "$SEVERITY" "$@"`}}
 			return c
 		}(),
 		func() Chain {
-			c := def("set-severity", "Set the selected finding's severity (rpt finding set)")
+			c := def("set-severity", "Set the selected finding's severity (report finding set)")
 			c.Needs, c.Ephemeral = NeedsFinding, true
 			c.Params = []Param{choice("SEVERITY", severities)}
-			c.Steps = []Step{{Run: `rpt finding set --if-rev "$RPT_FINDING_REV" "$RPT_FINDING_ID" severity "$SEVERITY"`}}
+			c.Steps = []Step{{Run: `report finding set --if-rev "$REPORT_FINDING_REV" "$REPORT_FINDING_ID" severity "$SEVERITY"`}}
 			return c
 		}(),
 		func() Chain {
-			c := def("remove-finding", "Remove the selected finding (rpt finding remove)")
+			c := def("remove-finding", "Remove the selected finding (report finding remove)")
 			c.Needs = NeedsFinding
-			c.Steps = []Step{{Run: `rpt finding remove --yes --if-rev "$RPT_FINDING_REV" "$RPT_FINDING_ID"`}}
+			c.Steps = []Step{{Run: `report finding remove --yes --if-rev "$REPORT_FINDING_REV" "$REPORT_FINDING_ID"`}}
 			return c
 		}(),
 		func() Chain {
-			c := def("new-page", "Add a page (rpt page add)")
+			c := def("new-page", "Add a page (report page add)")
 			c.Params = []Param{text("TITLE", true)}
-			c.Steps = []Step{{Run: `rpt page add --title "$TITLE"`}}
+			c.Steps = []Step{{Run: `report page add --title "$TITLE"`}}
 			return c
 		}(),
 		func() Chain {
-			c := def("remove-page", "Remove the selected page, and take it out of the page lists (rpt page remove)")
+			c := def("remove-page", "Remove the selected page, and take it out of the page lists (report page remove)")
 			c.Needs = NeedsPage
-			c.Steps = []Step{{Run: `rpt page remove --yes --cleanup --if-rev "$RPT_PAGE_REV" "$RPT_PAGE_ID"`}}
+			c.Steps = []Step{{Run: `report page remove --yes --cleanup --if-rev "$REPORT_PAGE_REV" "$REPORT_PAGE_ID"`}}
 			return c
 		}(),
 		func() Chain {
-			c := def("add-scope", "Add a scope row (rpt scope add)")
+			c := def("add-scope", "Add a scope row (report scope add)")
 			c.Params = []Param{
 				text("HOST", true),
 				{Name: "PORT", Kind: KindText, Optional: true},
 				func() Param { p := choice("PROTOCOL", []string{"tcp", "udp"}); p.Optional = true; return p }(),
 			}
-			c.Steps = []Step{{Run: `rpt scope add --host "$HOST" ${PORT:+--port "$PORT"} ${PROTOCOL:+--protocol "$PROTOCOL"}`}}
+			c.Steps = []Step{{Run: `report scope add --host "$HOST" ${PORT:+--port "$PORT"} ${PROTOCOL:+--protocol "$PROTOCOL"}`}}
 			return c
 		}(),
 		func() Chain {
-			c := def("remove-scope", "Remove the selected scope row (rpt scope remove)")
-			c.Steps = []Step{{Run: `rpt scope remove --yes --force --if-rev "$RPT_SCOPE_REV" "$RPT_SCOPE_ID"`}}
+			c := def("remove-scope", "Remove the selected scope row (report scope remove)")
+			c.Steps = []Step{{Run: `report scope remove --yes --force --if-rev "$REPORT_SCOPE_REV" "$REPORT_SCOPE_ID"`}}
 			return c
 		}(),
 		func() Chain {
-			c := def("add-evidence", "Copy a file in as the selected finding's or page's evidence (rpt evidence add)")
+			c := def("add-evidence", "Copy a file in as the selected finding's or page's evidence (report evidence add)")
 			c.Needs = NeedsFindingOrPage
 			c.Params = []Param{{Name: "FILE", Kind: KindFile}}
-			c.Steps = []Step{{Run: `rpt evidence add --if-rev "${RPT_FINDING_REV:-$RPT_PAGE_REV}" "${RPT_FINDING_ID:-$RPT_PAGE_ID}" "$FILE"`}}
+			c.Steps = []Step{{Run: `report evidence add --if-rev "${REPORT_FINDING_REV:-$REPORT_PAGE_REV}" "${REPORT_FINDING_ID:-$REPORT_PAGE_ID}" "$FILE"`}}
 			return c
 		}(),
 		func() Chain {
-			c := def("prune-evidence", "Delete the evidence files nothing references (rpt evidence prune)")
-			c.Steps = []Step{{Run: `rpt evidence prune --yes`}}
+			c := def("prune-evidence", "Delete the evidence files nothing references (report evidence prune)")
+			c.Steps = []Step{{Run: `report evidence prune --yes`}}
 			return c
 		}(),
 	}

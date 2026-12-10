@@ -1,5 +1,5 @@
-// Package report reads one rpt report through rpt itself. Every record comes
-// from an rpt command's JSON Lines output; the TUI never reads report files to
+// Package report reads one report report through report itself. Every record comes
+// from an report command's JSON Lines output; the TUI never reads report files to
 // learn what is in a report.
 package report
 
@@ -17,28 +17,28 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/record"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report/sdk"
 )
 
-// ClientTimeout bounds one of the TUI's own rpt commands. rpt validate reads
-// the whole report, so it is generous; a hung rpt still cannot freeze the TUI
+// ClientTimeout bounds one of the TUI's own report commands. report validate reads
+// the whole report, so it is generous; a hung report still cannot freeze the TUI
 // forever.
 const ClientTimeout = 30 * time.Second
 
 // DiscoveryTimeout bounds report discovery and the version check.
 const DiscoveryTimeout = 10 * time.Second
 
-// SelectionVars are the variables rpt-tui sets for its own views. They are
+// SelectionVars are the variables report-tui sets for its own views. They are
 // removed from every child's environment before the current selection is set.
 var SelectionVars = []string{
-	"RPT_FINDING_ID", "RPT_FINDING_FILE", "RPT_FINDING_LINE", "RPT_FINDING_REV",
-	"RPT_PROBLEM_FILE", "RPT_PROBLEM_LINE",
-	"RPT_PAGE_ID", "RPT_PAGE_FILE", "RPT_PAGE_LINE", "RPT_PAGE_REV",
-	"RPT_SCOPE_ID", "RPT_SCOPE_REV", "RPT_EVIDENCE_FILE",
+	"REPORT_FINDING_ID", "REPORT_FINDING_FILE", "REPORT_FINDING_LINE", "REPORT_FINDING_REV",
+	"REPORT_PROBLEM_FILE", "REPORT_PROBLEM_LINE",
+	"REPORT_PAGE_ID", "REPORT_PAGE_FILE", "REPORT_PAGE_LINE", "REPORT_PAGE_REV",
+	"REPORT_SCOPE_ID", "REPORT_SCOPE_REV", "REPORT_EVIDENCE_FILE",
 }
 
-// Error says why one rpt command could not be used. Its text is what the TUI
-// shows; Code is the exit status rpt gave, when it ran.
+// Error says why one report command could not be used. Its text is what the TUI
+// shows; Code is the exit status report gave, when it ran.
 type Error struct {
 	Command  string
 	Code     int
@@ -51,23 +51,23 @@ type Error struct {
 func (e *Error) Error() string {
 	switch {
 	case e.TimedOut:
-		return fmt.Sprintf("rpt %s took too long and was stopped", e.Command)
+		return fmt.Sprintf("report %s took too long and was stopped", e.Command)
 	case e.Err != nil && e.Reason != "":
-		return fmt.Sprintf("rpt %s: %s: %v", e.Command, e.Reason, e.Err)
+		return fmt.Sprintf("report %s: %s: %v", e.Command, e.Reason, e.Err)
 	case e.Err != nil:
-		return fmt.Sprintf("rpt %s: %v", e.Command, e.Err)
+		return fmt.Sprintf("report %s: %v", e.Command, e.Err)
 	case e.Reason != "":
-		return fmt.Sprintf("rpt %s: %s", e.Command, e.Reason)
+		return fmt.Sprintf("report %s: %s", e.Command, e.Reason)
 	case e.Code != 0:
-		return fmt.Sprintf("rpt %s exited %d: %s", e.Command, e.Code, strings.TrimSpace(e.Stderr))
+		return fmt.Sprintf("report %s exited %d: %s", e.Command, e.Code, strings.TrimSpace(e.Stderr))
 	default:
-		return fmt.Sprintf("rpt %s: unexpected output", e.Command)
+		return fmt.Sprintf("report %s: unexpected output", e.Command)
 	}
 }
 
 func (e *Error) Unwrap() error { return e.Err }
 
-// Client runs rpt commands in one report.
+// Client runs report commands in one report.
 type Client struct {
 	Bin     string
 	Root    string
@@ -75,8 +75,8 @@ type Client struct {
 	Path    string
 }
 
-// NewClient returns a client for bin and root. The PATH rpt gets puts this
-// rpt's folder first, then the current process's PATH.
+// NewClient returns a client for bin and root. The PATH report gets puts this
+// report's folder first, then the current process's PATH.
 func NewClient(bin, root string) *Client {
 	c := &Client{Bin: bin, Root: root, Timeout: ClientTimeout}
 	c.Path = PathWith(bin, os.Getenv("PATH"))
@@ -95,13 +95,13 @@ func PathWith(bin, base string) string {
 	return dir + string(os.PathListSeparator) + base
 }
 
-// env is the environment for rpt: the report folder and PATH are set, and
+// env is the environment for report: the report folder and PATH are set, and
 // stale selection variables are removed.
 func (c *Client) env(includeReport bool) []string {
 	env := stripEnv(os.Environ(), SelectionVars...)
-	env = stripEnv(env, "RPT_REPORT_DIR", "PATH")
+	env = stripEnv(env, "REPORT_REPORT_DIR", "PATH")
 	if includeReport {
-		env = append(env, "RPT_REPORT_DIR="+c.Root)
+		env = append(env, "REPORT_REPORT_DIR="+c.Root)
 	}
 	path := c.Path
 	if path == "" {
@@ -133,8 +133,8 @@ func ctxTimeout(timeout time.Duration) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), timeout)
 }
 
-// call runs rpt with args. Exit 0 and 1 are results; anything else is an
-// error. Exit 3 means a file changed while rpt read or wrote and nothing was
+// call runs report with args. Exit 0 and 1 are results; anything else is an
+// error. Exit 3 means a file changed while report read or wrote and nothing was
 // written, so the command is safe to ask once more.
 func (c *Client) call(includeReport bool, args ...string) (sdk.Result, error) {
 	res, err := c.callOnce(includeReport, args...)
@@ -166,7 +166,7 @@ func (c *Client) callOnce(includeReport bool, args ...string) (sdk.Result, error
 	return res, nil
 }
 
-// get reads the records of kind from rpt <args>, along with any problem
+// get reads the records of kind from report <args>, along with any problem
 // records in the same stream.
 func (c *Client) get(args []string, kind string) ([]sdk.Rec, []sdk.Problem, error) {
 	res, err := c.call(true, append(append([]string(nil), args...), "--json")...)
@@ -201,8 +201,8 @@ func decodeKind[T any](records []sdk.Rec, kind string) []T {
 }
 
 // Version is the part of a version record the TUI decides compatibility
-// from. FindingSchema is the finding kind's output version: rpt's own
-// schema_version for an older rpt, else the per-kind version added in Q8.
+// from. FindingSchema is the finding kind's output version: report's own
+// schema_version for an older report, else the per-kind version added in Q8.
 type Version struct {
 	Version       string
 	FindingSchema int
@@ -220,8 +220,8 @@ func versionOf(info *sdk.VersionInfo) Version {
 	return v
 }
 
-// Version asks rpt for its version outside any report. RPT_REPORT_DIR must
-// not be set: an old rpt would otherwise refuse the question.
+// Version asks report for its version outside any report. REPORT_REPORT_DIR must
+// not be set: an old report would otherwise refuse the question.
 func (c *Client) Version() (Version, error) {
 	res, err := c.call(false, "version", "--json")
 	if err != nil {
@@ -240,13 +240,13 @@ func (c *Client) Version() (Version, error) {
 	return Version{}, &Error{Command: "version", Reason: "unexpected output: no version record"}
 }
 
-// Commands is rpt's built-in commands and the plugins it found.
+// Commands is report's built-in commands and the plugins it found.
 type Commands struct {
 	Builtins []record.Command
 	Plugins  []record.Command
 }
 
-// Commands asks `rpt help --json`; a shadowed plugin is left out. This is
+// Commands asks `report help --json`; a shadowed plugin is left out. This is
 // slow when plugins answer --describe, so callers run it in the background.
 func (c *Client) Commands() (Commands, error) {
 	res, err := c.call(true, "help", "--json")
@@ -271,7 +271,7 @@ func (c *Client) Commands() (Commands, error) {
 	return out, nil
 }
 
-// Config asks for rpt.yaml as rpt reads it, with where its keys are.
+// Config asks for report.yaml as report reads it, with where its keys are.
 func (c *Client) Config() (*sdk.Config, error) {
 	records, problems, err := c.get([]string{"config", "get", "--lines"}, "config")
 	if err != nil {
@@ -289,7 +289,7 @@ func (c *Client) Config() (*sdk.Config, error) {
 }
 
 // StartPluginSettings writes an empty x-<name> section through
-// `rpt config set --if-rev`, so the editor has somewhere to land.
+// `report config set --if-rev`, so the editor has somewhere to land.
 func (c *Client) StartPluginSettings(name, rev string) error {
 	res, err := c.call(true, "config", "set", "--json", "--if-rev", rev, "x-"+name, "{}")
 	if err != nil {
@@ -348,7 +348,7 @@ type CheckerResult struct {
 	Err      error
 }
 
-// Checker runs the checker plugin name as `rpt <name>` with no selection. A
+// Checker runs the checker plugin name as `report <name>` with no selection. A
 // line on stdout that is not a problem record is counted and left out. Exit
 // 0 and 1 are results; 2 and above, a missing binary or the deadline are
 // errors. It never writes to the report.
@@ -415,7 +415,7 @@ func (c *Client) Checker(name string, timeout time.Duration) CheckerResult {
 	return out
 }
 
-// Snapshot is the report as rpt read it in one refresh.
+// Snapshot is the report as report read it in one refresh.
 type Snapshot struct {
 	Version  *Version
 	Config   *sdk.Config

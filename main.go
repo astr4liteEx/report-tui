@@ -1,4 +1,4 @@
-// rpt-tui is a terminal UI for one rpt report. It asks rpt which report it
+// report-tui is a terminal UI for one report report. It asks report which report it
 // would act on and never reads report files itself.
 package main
 
@@ -8,8 +8,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt-tui/internal/ui"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/ui"
 )
 
 func main() {
@@ -25,15 +25,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 			_ = enc.Encode(report.Description())
 			return 0
 		case "-h", "--help":
-			fmt.Fprintln(stdout, "rpt-tui: a terminal UI for an rpt report\n\nusage: rpt-tui")
+			fmt.Fprintln(stdout, "report-tui: a terminal UI for an report report\n\nusage: report-tui")
 			return 0
 		default:
-			fmt.Fprintf(stderr, "rpt-tui: unknown argument %s\n", arg)
+			fmt.Fprintf(stderr, "report-tui: unknown argument %s\n", arg)
 			return 2
 		}
 	}
 	path := os.Getenv("PATH")
-	bin := report.FindOnPath(path, "rpt")
+	bin := report.FindOnPath(path, "report")
 	cwd, err := os.Getwd()
 	if err != nil {
 		cwd = "."
@@ -41,7 +41,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	discover := report.Discoverer{
 		Bin:       bin,
 		Cwd:       cwd,
-		ReportDir: os.Getenv("RPT_REPORT_DIR"),
+		ReportDir: os.Getenv("REPORT_REPORT_DIR"),
 		Path:      path,
 	}
 	resolved, fail := discover.Resolve()
@@ -51,7 +51,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	client := report.NewClient(bin, resolved.Root)
 	if err := ui.Run(resolved.Root, client); err != nil {
-		fmt.Fprintf(stderr, "rpt-tui: %v\n", err)
+		fmt.Fprintf(stderr, "report-tui: %v\n", err)
 		return 1
 	}
 	return 0

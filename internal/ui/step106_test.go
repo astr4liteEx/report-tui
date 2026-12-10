@@ -11,11 +11,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/record"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/history"
-	"github.com/astr4liteEx/rpt-tui/internal/images"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/history"
+	"github.com/astr4liteEx/report-tui/internal/images"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 const step106Version = `{"kind":"version","schema_version":1,"version":"v0.2.2","schema_versions":{"finding":3,"page":3,"scope":3,"config":3,"evidence":3,"problem":1,"version":1},"format":2}`
@@ -156,7 +156,7 @@ esac`)
 	if len(f.app.Report.Scope) != 1 || f.app.Report.Scope[0].ID != "S-99" {
 		t.Fatalf("the added row did not appear: %+v", f.app.Report.Scope)
 	}
-	if env := strings.Join(f.app.SelectionEnv(), "\n"); !strings.Contains(env, "RPT_SCOPE_REV=srev99") {
+	if env := strings.Join(f.app.SelectionEnv(), "\n"); !strings.Contains(env, "REPORT_SCOPE_REV=srev99") {
 		t.Fatalf("the new row's rev did not reach runs: %s", env)
 	}
 }
@@ -176,7 +176,7 @@ func TestProofLeavingImagesHideUnderToastsAndTheRunPane(t *testing.T) {
 	if raw := show(); !strings.Contains(raw, "\x1b_G") {
 		t.Fatal("the image was not drawn")
 	}
-	f.app.toast = "rpt: config broke"
+	f.app.toast = "report: config broke"
 	if raw := show(); strings.Contains(raw, "\x1b_G") {
 		t.Fatal("a toast did not hide the image")
 	}
@@ -311,7 +311,7 @@ func TestCheckersSeeNoSelectionAndARefreshDoesNotRerunThem(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "checks.log")
 	t.Setenv("LOG", log)
 	bin := fakeUIRpt(t, `case "$1" in
-lint) printf 'f=%s p=%s page=%s scope=%s ev=%s\n' "${RPT_FINDING_ID-unset}" "${RPT_PROBLEM_FILE-unset}" "${RPT_PAGE_ID-unset}" "${RPT_SCOPE_ID-unset}" "${RPT_EVIDENCE_FILE-unset}" >> "$LOG"; echo '{"kind":"problem","path":"findings/xss-search.md","line":3,"rule":"L1","level":"warning","message":"checked"}'; exit 0;;
+lint) printf 'f=%s p=%s page=%s scope=%s ev=%s\n' "${REPORT_FINDING_ID-unset}" "${REPORT_PROBLEM_FILE-unset}" "${REPORT_PAGE_ID-unset}" "${REPORT_SCOPE_ID-unset}" "${REPORT_EVIDENCE_FILE-unset}" >> "$LOG"; echo '{"kind":"problem","path":"findings/xss-search.md","line":3,"rule":"L1","level":"warning","message":"checked"}'; exit 0;;
 version) echo '`+step106Version+`'; exit 0;;
 config) echo '{"kind":"config","schema_version":3,"format":2,"severities":["high"],"sections":{"description":"Description"},"required_sections":["description"],"pages":["findings"]}'; exit 0;;
 validate) exit 0;;
@@ -403,7 +403,7 @@ func TestNarrowAndWideNoColourScreensDoNotCrash(t *testing.T) {
 func TestThePathRunsGetPutsThisRptFirst(t *testing.T) {
 	f := newFixture(t)
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "rpt")
+	bin := filepath.Join(dir, "report")
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -442,7 +442,7 @@ esac`)
 		}
 	}
 	if !found {
-		t.Fatalf("rpt's reason did not become a problem: %+v", f.app.Report.Problems)
+		t.Fatalf("report's reason did not become a problem: %+v", f.app.Report.Problems)
 	}
 }
 
@@ -453,8 +453,8 @@ func TestPluginSettingsStartsNoSectionWhenRptYamlChanged(t *testing.T) {
 	}}}
 	f.app.Client = step106Client(t, f, `case "$*" in
 *"help --json"*) echo '{"kind":"command","name":"greet","source":"extension","description":{"summary":"Say hello"}}'; exit 0;;
-*"config get --lines --json"*) echo '{"kind":"config","rev":"r1","lines":{"file":"`+f.root+`/rpt.yaml"}}'; exit 0;;
-*"config set --json --if-rev r1 x-greet {}"*) echo '{"kind":"problem","level":"error","rule":"rev","message":"rpt.yaml changed since it was read","command":"config set"}'; exit 1;;
+*"config get --lines --json"*) echo '{"kind":"config","rev":"r1","lines":{"file":"`+f.root+`/report.yaml"}}'; exit 0;;
+*"config set --json --if-rev r1 x-greet {}"*) echo '{"kind":"problem","level":"error","rule":"rev","message":"report.yaml changed since it was read","command":"config set"}'; exit 1;;
 *) echo "unexpected: $*" >&2; exit 2;;
 esac`)
 	f.app.editPluginSettings("greet", "r1")
@@ -469,7 +469,7 @@ esac`)
 func TestConfigFailureFallsBackToDefaultsWithAToast(t *testing.T) {
 	f := newFixture(t)
 	f.app.Client = step106Client(t, f, `case "$*" in
-*"config get"*) echo 'rpt: config broke' >&2; exit 2;;
+*"config get"*) echo 'report: config broke' >&2; exit 2;;
 *"finding get"*) exit 0;;
 *"page get"*) exit 0;;
 *"scope get"*) exit 0;;
@@ -596,17 +596,17 @@ func TestPluginSettingsStartsAMissingSectionThenOpensIt(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "started")
 	t.Setenv("MARKER", marker)
 	f.app.Client = step106Client(t, f, `case "$*" in
-*"config get --lines --json"*) if [ -e "$MARKER" ]; then echo '{"kind":"config","rev":"r2","x-greet":{},"lines":{"file":"`+f.root+`/rpt.yaml","keys":{"x-greet":{"line":4,"column":1}}}}'; else echo '{"kind":"config","rev":"r1","lines":{"file":"`+f.root+`/rpt.yaml"}}'; fi; exit 0;;
+*"config get --lines --json"*) if [ -e "$MARKER" ]; then echo '{"kind":"config","rev":"r2","x-greet":{},"lines":{"file":"`+f.root+`/report.yaml","keys":{"x-greet":{"line":4,"column":1}}}}'; else echo '{"kind":"config","rev":"r1","lines":{"file":"`+f.root+`/report.yaml"}}'; fi; exit 0;;
 *"config set --json --if-rev r1 x-greet {}"*) touch "$MARKER"; exit 0;;
 *) echo "unexpected: $*" >&2; exit 2;;
 esac`)
 	f.app.EditorVisual = "true"
 	f.app.editPluginSettings("greet", "r1")
 	if _, err := os.Stat(marker); err != nil {
-		t.Fatal("rpt config set was not asked to start the section")
+		t.Fatal("report config set was not asked to start the section")
 	}
 	e := f.app.Selected()
-	if e == nil || !strings.Contains(e.Label, "rpt.yaml") {
+	if e == nil || !strings.Contains(e.Label, "report.yaml") {
 		t.Fatalf("editor run = %+v", e)
 	}
 	e.Run.Kill()
@@ -630,7 +630,7 @@ validate) echo "validate $*" >> "$LOG"; exit 0;;
 esac`)
 	typeKey(f.app, 'v', "v")
 	e := f.app.Selected()
-	if e == nil || e.Label != "rpt validate" {
+	if e == nil || e.Label != "report validate" {
 		t.Fatalf("v run = %+v", e)
 	}
 	waitFinished(t, f.app, e, 5*time.Second)

@@ -82,7 +82,7 @@ func (a *App) listPickerView(width int) []string {
 
 func (a *App) argLines(width int) []string {
 	args := a.Palette.Args
-	line := "> rpt " + args.Entry.Name + " " + args.Text
+	line := "> report " + args.Entry.Name + " " + args.Text
 	if len([]rune(line)) > width && width > 1 {
 		r := []rune(line)
 		line = "…" + string(r[len(r)-width+1:])

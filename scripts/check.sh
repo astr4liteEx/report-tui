@@ -46,7 +46,7 @@ required_sections = [
     "## 16. Copying and mouse",
     "## 17. Editor",
     "## 18. Checkers",
-    "## 19. Report data, rpt interoperability and compatibility",
+    "## 19. Report data, report interoperability and compatibility",
     "## Appendix: test-suite checklist (499 tests)",
 ]
 for heading in required_sections:

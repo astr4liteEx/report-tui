@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/astr4liteEx/rpt-tui/internal/markdown"
+	"github.com/astr4liteEx/report-tui/internal/markdown"
 )
 
 func (a *App) pagePreview() preview {

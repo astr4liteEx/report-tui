@@ -1,5 +1,5 @@
 // Checker plugins: `c` runs plugins whose --describe declares the checker
-// role, joins their problems with rpt validate's, and keeps stale results
+// role, joins their problems with report validate's, and keeps stale results
 // visible rather than silently dropping them.
 package ui
 
@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/record"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/report"
 )
 
 type checkerProblem struct {
@@ -29,7 +29,7 @@ type checkerResult struct {
 }
 
 // checkerPlugins are the installed plugins with the checker role, except
-// validate, which is rpt's own and runs on v.
+// validate, which is report's own and runs on v.
 func (a *App) checkerPlugins() []record.Command {
 	if a.commands == nil || !a.commands.Ready || a.commands.Failed {
 		return nil
@@ -108,11 +108,11 @@ func (a *App) runCheckers() {
 		return
 	}
 	if a.commands == nil || !a.commands.Ready {
-		a.toast = "rpt's plugins are still loading; try again in a moment"
+		a.toast = "report's plugins are still loading; try again in a moment"
 		return
 	}
 	if a.commands.Failed {
-		a.toast = "could not list rpt's plugins: " + a.commands.Error
+		a.toast = "could not list report's plugins: " + a.commands.Error
 		return
 	}
 	a.warnCheckers()

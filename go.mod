@@ -1,4 +1,4 @@
-module github.com/astr4liteEx/rpt-tui
+module github.com/astr4liteEx/report-tui
 
 go 1.27.0
 
@@ -8,7 +8,7 @@ require (
 	charm.land/lipgloss/v2 v2.0.1
 	github.com/astr4liteEx/chainkit v0.0.0
 	github.com/astr4liteEx/chainkit/tui v0.0.0
-	github.com/astr4liteEx/rpt/sdk v0.2.1
+	github.com/astr4liteEx/report/sdk v0.2.1
 	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/charmbracelet/ultraviolet v0.0.0-20261125122737-8ed499892fb4
 	github.com/charmbracelet/x/ansi v0.12.0
@@ -38,4 +38,4 @@ replace github.com/astr4liteEx/chainkit => ../chainkit
 
 replace github.com/astr4liteEx/chainkit/tui => ../chainkit/tui
 
-replace github.com/astr4liteEx/rpt/sdk => ../rpt/sdk
+replace github.com/astr4liteEx/report/sdk => ../report/sdk

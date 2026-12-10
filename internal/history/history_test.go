@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 func record(label string, ms int64) Record {
@@ -224,10 +224,10 @@ func TestDirFallbacksAndEndedStatus(t *testing.T) {
 	if d, ok := Dir("~/state", "", "/home/u"); !ok || d != "/home/u/state" {
 		t.Fatalf("tilde dir = %q %v", d, ok)
 	}
-	if d, ok := Dir("", "/state", "/home/u"); !ok || d != "/state/rpt-tui" {
+	if d, ok := Dir("", "/state", "/home/u"); !ok || d != "/state/report-tui" {
 		t.Fatalf("xdg dir = %q %v", d, ok)
 	}
-	if d, ok := Dir("", "", "/home/u"); !ok || d != "/home/u/.local/state/rpt-tui" {
+	if d, ok := Dir("", "", "/home/u"); !ok || d != "/home/u/.local/state/report-tui" {
 		t.Fatalf("home dir = %q %v", d, ok)
 	}
 	if _, ok := Dir("", "", ""); ok {

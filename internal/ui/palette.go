@@ -1,4 +1,4 @@
-// The command palette: chains, plugins, rpt commands and the TUI's own
+// The command palette: chains, plugins, report commands and the TUI's own
 // actions, ranked as you type, with an argument line or a chain's form.
 package ui
 
@@ -8,7 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/record"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/config"
 )
 
 type paletteState struct {
@@ -32,7 +32,7 @@ var unlistedActions = map[tui.Action]bool{
 var notImplemented = map[tui.Action]bool{}
 
 func (a *App) openPalette() {
-	a.Palette = &paletteState{P: tui.Palette{Prefix: "rpt"}}
+	a.Palette = &paletteState{P: tui.Palette{Prefix: "report"}}
 	a.HelpOpen = false
 }
 
@@ -160,7 +160,7 @@ func (a *App) paletteRows() []tui.Row {
 }
 
 // groupedRows is the empty-query order: recents first, then each group, with
-// used entries kept in their group and rpt nouns folded.
+// used entries kept in their group and report nouns folded.
 func groupedRows(entries []tui.Entry, recent []string, loading bool, open []string, kinds []tui.Kind) []tui.Row {
 	rows := []tui.Row{}
 	for _, id := range recent {
@@ -315,7 +315,7 @@ func (a *App) paletteKey(msg tea.KeyPressMsg) bool {
 	return true
 }
 
-// paletteFold unfolds (open true) or folds (open false) the highlighted rpt
+// paletteFold unfolds (open true) or folds (open false) the highlighted report
 // noun. On folding from an action, the highlight goes back to the fold.
 func (a *App) paletteFold(rows []tui.Row, open bool) bool {
 	selected := a.paletteSelectedRow(rows)
@@ -394,7 +394,7 @@ func (a *App) paletteSelectedRow(rows []tui.Row) int {
 }
 
 // paletteChoose runs the highlighted entry: a fold switches, a chain opens
-// its form or runs, a plugin or rpt command opens its argument line.
+// its form or runs, a plugin or report command opens its argument line.
 func (a *App) paletteChoose(rows []tui.Row) {
 	selected := a.paletteSelectedRow(rows)
 	if selected < 0 {
@@ -414,7 +414,7 @@ func (a *App) paletteChoose(rows []tui.Row) {
 		return
 	}
 	if strings.TrimSpace(entry.Args) != "" {
-		a.Palette.Args = tui.NewArgLine(entry, "rpt")
+		a.Palette.Args = tui.NewArgLine(entry, "report")
 		return
 	}
 	switch entry.Kind {
@@ -445,14 +445,14 @@ func (a *App) paletteChoose(rows []tui.Row) {
 		a.chooseChain(c, nil)
 	case tui.PluginKind, tui.RptKind:
 		a.Palette = nil
-		a.runLine(entry.ID(), "rpt "+entry.Name, entry.Name, "")
+		a.runLine(entry.ID(), "report "+entry.Name, entry.Name, "")
 	case tui.TUIActionKind:
 		a.Palette = nil
 		a.act(tui.Action(entry.Name))
 	}
 }
 
-// argsKey handles the argument line under a plugin or rpt command.
+// argsKey handles the argument line under a plugin or report command.
 func (a *App) argsKey(msg tea.KeyPressMsg) {
 	args := a.Palette.Args
 	ctrl := msg.Mod&tea.ModCtrl != 0
@@ -504,11 +504,11 @@ type usageForm struct {
 	Fold    string
 }
 
-// commandForms turns one rpt usage into the rows the palette offers. A form
+// commandForms turns one report usage into the rows the palette offers. A form
 // reading stdin gives no row: it is for chains.
 func commandForms(c record.Command) []usageForm {
 	usage := c.Usage
-	prefix := "rpt " + c.Name
+	prefix := "report " + c.Name
 	var out []usageForm
 	stdinOnly := false
 	for _, form := range strings.Split(usage, " | ") {

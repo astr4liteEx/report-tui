@@ -10,9 +10,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/run"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 func TestPaletteExecutionRunsAChainAndMovesItToRecents(t *testing.T) {
@@ -521,7 +521,7 @@ case "$1" in
   *) exit 2;;
 esac
 `
-	if err := os.WriteFile(filepath.Join(dir, "rpt"), []byte(script), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "report"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -533,20 +533,20 @@ esac
       SCAN:   { kind: file, glob: "*.nessus", remember: true }
       STRICT: { kind: choice, options: [yes, no], default: no }
     steps:
-      - rpt parse-nessus "$SCAN" > "$RUN_TMP/records.jsonl"
-      - rpt scope match < "$RUN_TMP/records.jsonl" > "$RUN_TMP/scoped.jsonl"
-      - rpt finding add < "$RUN_TMP/scoped.jsonl"
+      - report parse-nessus "$SCAN" > "$RUN_TMP/records.jsonl"
+      - report scope match < "$RUN_TMP/records.jsonl" > "$RUN_TMP/scoped.jsonl"
+      - report finding add < "$RUN_TMP/scoped.jsonl"
   pdf-draft:
     description: Validate, assemble and render a draft PDF
     params: { CLIENT: { kind: text, default: Acme }, PERIOD: { kind: text } }
     steps:
-      - { run: rpt validate, allow_failure: true }
-      - rpt assemble | rpt render-pdf --client "$CLIENT" --period "$PERIOD"
+      - { run: report validate, allow_failure: true }
+      - report assemble | report render-pdf --client "$CLIENT" --period "$PERIOD"
   preview:
     description: Render the selected finding
     needs: finding
     ephemeral: true
-    steps: ['glow -p "$RPT_FINDING_FILE"']
+    steps: ['glow -p "$REPORT_FINDING_FILE"']
 `)
 	f.app.Env = []string{"LOG=" + log}
 	write(f.root, "scans/a.nessus", "10.0.0.5\n")

@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 type themePicker struct {

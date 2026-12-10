@@ -11,7 +11,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 // EventKind is what the terminal noticed while it bypassed Bubble Tea.
@@ -91,7 +91,7 @@ func (t *Terminal) SetToggle(keys []byte) {
 func (t *Terminal) Fd() uintptr { return t.pr.Fd() }
 
 // Name describes the input pipe for Bubble Tea's reader.
-func (t *Terminal) Name() string { return "rpt-tui-input" }
+func (t *Terminal) Name() string { return "report-tui-input" }
 
 // Done is closed when Stop is called.
 func (t *Terminal) Done() <-chan struct{} { return t.done }

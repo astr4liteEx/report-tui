@@ -1,4 +1,4 @@
- rpt-tui   1 Findings  2 Pages  3 Scope  4 Evidence   3 findings  1 error  1 warning   /report
+ report-tui   1 Findings  2 Pages  3 Scope  4 Evidence   3 findings  1 error  1 warning   /report
 ╭─ Findings  1 critical  1 high  1 low ──╮╭─ Preview ──────────────────────────────────────────────╮
 │                                        ││                                                        │
 │ ▌F-003 ● critical SQL injection in lo… ││ F-003  SQL injection in login                          │

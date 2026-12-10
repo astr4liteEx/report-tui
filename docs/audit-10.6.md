@@ -19,7 +19,7 @@ listed below.
 
 ## Fixed while auditing
 
-- **rpt exit 3 is asked once more.** `Client.call` now retries once, as the
+- **report exit 3 is asked once more.** `Client.call` now retries once, as the
   Rust client did; a second exit 3 remains an error. Test: `TestExitThreeIsAskedOnceMore`.
 - **Evidence counts separate orphans from referenced files.** The header no
   longer counts an orphan as one of the report's files. Test:
@@ -83,7 +83,7 @@ cannot race the colour check.
 
 The view keys, forms, confirmations, built-in steps, `--if-rev` arguments and
 new-item selection are tested. What is not tested is the complete round-trip
-through a fake rpt that applies the write and returns the changed report.
+through a fake report that applies the write and returns the changed report.
 
 Behaviour items:
 
@@ -109,7 +109,7 @@ Rust tests left unchecked for the same reason:
 - `tests/write_actions.rs::p_in_evidence_prunes_the_orphans_after_a_yes_and_says_when_there_are_none`
 - `tests/write_actions.rs::a_in_evidence_opens_the_file_form_for_the_files_finding`
 
-Follow-up: add one scripted rpt fixture per write record kind (finding, page,
+Follow-up: add one scripted report fixture per write record kind (finding, page,
 scope, evidence) whose state changes on the write and whose `get` commands
 return the change. The existing `fakeUIRpt` helper can host the state.
 

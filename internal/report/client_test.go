@@ -39,7 +39,7 @@ esac`)
 
 func TestSnapshotKeepsGoingWhenOneReadFails(t *testing.T) {
 	_, bin := fakeRpt(t, `case "$*" in
-*"config get"*) echo 'rpt: config broke' >&2; exit 2;;
+*"config get"*) echo 'report: config broke' >&2; exit 2;;
 *"finding get"*) echo '{"kind":"finding","id":"F-001","title":"A","severity":"high"}'; exit 0;;
 *"page get"*) exit 0;;
 *"scope get"*) exit 0;;

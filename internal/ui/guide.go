@@ -6,7 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"fmt"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/config"
 )
 
 type guideState struct {

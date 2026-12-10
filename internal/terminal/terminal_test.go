@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 func TestBubbleTeaGetsKeysAndOutputHasCRLF(t *testing.T) {

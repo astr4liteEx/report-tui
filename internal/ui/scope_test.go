@@ -72,22 +72,22 @@ func TestMissingScopeIDPreviewNamesTheFindings(t *testing.T) {
 func TestScopeVariablesOnlyAfterTheViewAndOnlyForARealRow(t *testing.T) {
 	f := newFixture(t)
 	env := strings.Join(f.app.SelectionEnv(), "\n")
-	if strings.Contains(env, "RPT_SCOPE_ID") {
+	if strings.Contains(env, "REPORT_SCOPE_ID") {
 		t.Fatalf("scope variables before the view: %s", env)
 	}
 	typeKey(f.app, '3', "3")
 	env = strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_SCOPE_ID=S-12") || !strings.Contains(env, "RPT_SCOPE_REV=srev12") {
+	if !strings.Contains(env, "REPORT_SCOPE_ID=S-12") || !strings.Contains(env, "REPORT_SCOPE_REV=srev12") {
 		t.Fatalf("first scope env: %s", env)
 	}
 	typeKey(f.app, 'j', "j")
 	env = strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_SCOPE_ID=S-14") {
+	if !strings.Contains(env, "REPORT_SCOPE_ID=S-14") {
 		t.Fatalf("second scope env: %s", env)
 	}
 	typeKey(f.app, 'G', "G")
 	env = strings.Join(f.app.SelectionEnv(), "\n")
-	if strings.Contains(env, "RPT_SCOPE_ID") || strings.Contains(env, "RPT_SCOPE_REV") {
+	if strings.Contains(env, "REPORT_SCOPE_ID") || strings.Contains(env, "REPORT_SCOPE_REV") {
 		t.Fatalf("a missing ID set scope variables: %s", env)
 	}
 }

@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 // SelectionEnv is the environment a run gets for the current selection.
@@ -34,10 +34,10 @@ func (a *App) SelectionEnv() []string {
 			return
 		}
 		env = append(env,
-			"RPT_FINDING_ID="+f.ID,
-			"RPT_FINDING_FILE="+abs(f.Path),
-			"RPT_FINDING_LINE="+itoa(a.findingLine(f)),
-			"RPT_FINDING_REV="+f.Rev,
+			"REPORT_FINDING_ID="+f.ID,
+			"REPORT_FINDING_FILE="+abs(f.Path),
+			"REPORT_FINDING_LINE="+itoa(a.findingLine(f)),
+			"REPORT_FINDING_REV="+f.Rev,
 		)
 	}
 	addPage := func(p *sdk.Page) {
@@ -45,19 +45,19 @@ func (a *App) SelectionEnv() []string {
 			return
 		}
 		env = append(env,
-			"RPT_PAGE_ID="+p.ID,
-			"RPT_PAGE_FILE="+abs(p.Path),
-			"RPT_PAGE_LINE="+itoa(a.pageLine(p)),
-			"RPT_PAGE_REV="+p.Rev,
+			"REPORT_PAGE_ID="+p.ID,
+			"REPORT_PAGE_FILE="+abs(p.Path),
+			"REPORT_PAGE_LINE="+itoa(a.pageLine(p)),
+			"REPORT_PAGE_REV="+p.Rev,
 		)
 	}
 	addProblem := func(p *report.Problem) {
 		if p == nil || p.Path == "" {
 			return
 		}
-		env = append(env, "RPT_PROBLEM_FILE="+abs(p.Path))
+		env = append(env, "REPORT_PROBLEM_FILE="+abs(p.Path))
 		if p.Line > 0 {
-			env = append(env, "RPT_PROBLEM_LINE="+itoa(p.Line))
+			env = append(env, "REPORT_PROBLEM_LINE="+itoa(p.Line))
 		}
 	}
 	findFinding := func(id string) *sdk.Finding {
@@ -80,7 +80,7 @@ func (a *App) SelectionEnv() []string {
 	if a.current == ViewEvidence {
 		if e := a.selectedEvidence(); e != nil {
 			if e.Record.File != "" {
-				env = append(env, "RPT_EVIDENCE_FILE="+e.Record.File)
+				env = append(env, "REPORT_EVIDENCE_FILE="+e.Record.File)
 			}
 			switch e.Kind {
 			case "finding":
@@ -103,8 +103,8 @@ func (a *App) SelectionEnv() []string {
 		for i := range a.Report.Scope {
 			if a.Report.Scope[i].ID == id {
 				env = append(env,
-					"RPT_SCOPE_ID="+id,
-					"RPT_SCOPE_REV="+a.Report.Scope[i].Rev,
+					"REPORT_SCOPE_ID="+id,
+					"REPORT_SCOPE_REV="+a.Report.Scope[i].Rev,
 				)
 				break
 			}
@@ -145,7 +145,7 @@ func (a *App) pageLine(p *sdk.Page) int {
 }
 
 // pageHeadingLine finds page p's nth `##` heading at or after bodyStart, as a
-// 1-based line. rpt gives only the body's line, so the heading's is read from
+// 1-based line. report gives only the body's line, so the heading's is read from
 // the file.
 func pageHeadingLine(root string, p *sdk.Page, bodyStart, nth int) int {
 	if p == nil || p.Path == "" {

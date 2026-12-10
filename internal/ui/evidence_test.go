@@ -116,30 +116,30 @@ func TestEvidenceRunVariablesUseTheSelectedFileOwner(t *testing.T) {
 	typeKey(f.app, '4', "4")
 	selectEvidence(t, f.app, "evidence/notes.txt")
 	env := strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_EVIDENCE_FILE="+f.root+"/findings/evidence/notes.txt") ||
-		!strings.Contains(env, "RPT_FINDING_ID=F-001") {
+	if !strings.Contains(env, "REPORT_EVIDENCE_FILE="+f.root+"/findings/evidence/notes.txt") ||
+		!strings.Contains(env, "REPORT_FINDING_ID=F-001") {
 		t.Fatalf("finding evidence env = %s", env)
 	}
-	if strings.Contains(env, "RPT_PAGE_ID") {
+	if strings.Contains(env, "REPORT_PAGE_ID") {
 		t.Fatalf("finding evidence also set a page: %s", env)
 	}
 
 	selectEvidence(t, f.app, "evidence/nmap.txt")
 	env = strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_EVIDENCE_FILE="+f.root+"/pages/evidence/nmap.txt") ||
-		!strings.Contains(env, "RPT_PAGE_ID=P-002") {
+	if !strings.Contains(env, "REPORT_EVIDENCE_FILE="+f.root+"/pages/evidence/nmap.txt") ||
+		!strings.Contains(env, "REPORT_PAGE_ID=P-002") {
 		t.Fatalf("page evidence env = %s", env)
 	}
-	if strings.Contains(env, "RPT_FINDING_ID") {
+	if strings.Contains(env, "REPORT_FINDING_ID") {
 		t.Fatalf("page evidence also set a finding: %s", env)
 	}
 
 	selectEvidence(t, f.app, "evidence/old-scan.txt")
 	env = strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_EVIDENCE_FILE="+f.root+"/findings/evidence/old-scan.txt") {
+	if !strings.Contains(env, "REPORT_EVIDENCE_FILE="+f.root+"/findings/evidence/old-scan.txt") {
 		t.Fatalf("orphan has no file: %s", env)
 	}
-	if strings.Contains(env, "RPT_FINDING_ID") || strings.Contains(env, "RPT_PAGE_ID") {
+	if strings.Contains(env, "REPORT_FINDING_ID") || strings.Contains(env, "REPORT_PAGE_ID") {
 		t.Fatalf("orphan set a finding or page: %s", env)
 	}
 }
@@ -151,7 +151,7 @@ func TestEvidenceLeavesTheFindingsSelectionAlone(t *testing.T) {
 	selectEvidence(t, f.app, "evidence/notes.txt")
 	typeKey(f.app, '1', "1")
 	env := strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_PROBLEM_FILE=") || strings.Contains(env, "RPT_FINDING_ID") {
+	if !strings.Contains(env, "REPORT_PROBLEM_FILE=") || strings.Contains(env, "REPORT_FINDING_ID") {
 		t.Fatalf("findings/problem selection changed: %s", env)
 	}
 }

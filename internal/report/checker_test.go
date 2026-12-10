@@ -11,7 +11,7 @@ import (
 func fakeChecker(t *testing.T, body string) *Client {
 	t.Helper()
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "rpt")
+	bin := filepath.Join(dir, "report")
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -52,9 +52,9 @@ func TestAFailingCheckerKeepsItsErrorTextAndARunawayOneIsStopped(t *testing.T) {
 }
 
 func TestACheckerThatCannotStartIsAnError(t *testing.T) {
-	c := NewClient(filepath.Join(t.TempDir(), "missing-rpt"), t.TempDir())
+	c := NewClient(filepath.Join(t.TempDir(), "missing-report"), t.TempDir())
 	res := c.Checker("lint", time.Second)
 	if res.Err == nil {
-		t.Fatal("missing rpt was not an error")
+		t.Fatal("missing report was not an error")
 	}
 }

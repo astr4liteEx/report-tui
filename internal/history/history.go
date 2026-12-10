@@ -18,8 +18,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/astr4liteEx/rpt-tui/internal/atomicfile"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/atomicfile"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 // Limits is how much history is kept.
@@ -82,11 +82,11 @@ func (e Ended) Status() run.Status {
 
 // Invocation is what was run, enough to run it again.
 type Invocation struct {
-	// Command is the palette's id: `chain import`, `rpt scope`, `plugin greet`.
+	// Command is the palette's id: `chain import`, `report scope`, `plugin greet`.
 	Command string `json:"command"`
 	// Params are a chain's parameter values, in its order.
 	Params [][2]string `json:"params,omitempty"`
-	// Args is a plugin's or rpt command's argument line, as typed.
+	// Args is a plugin's or report command's argument line, as typed.
 	Args string `json:"args,omitempty"`
 }
 
@@ -210,7 +210,7 @@ func ReportID(report string) string {
 }
 
 // Dir returns the folder holding every report's history: history.dir, else
-// $XDG_STATE_HOME/rpt-tui, else ~/.local/state/rpt-tui. A leading ~/ in the
+// $XDG_STATE_HOME/report-tui, else ~/.local/state/report-tui. A leading ~/ in the
 // configured folder means home. ok is false without either folder.
 func Dir(configured, xdgState, home string) (string, bool) {
 	expand := func(p string) string {
@@ -232,10 +232,10 @@ func Dir(configured, xdgState, home string) (string, bool) {
 		return "", false
 	}
 	if xdgState != "" {
-		return filepath.Join(xdgState, "rpt-tui"), true
+		return filepath.Join(xdgState, "report-tui"), true
 	}
 	if home != "" {
-		return filepath.Join(home, ".local", "state", "rpt-tui"), true
+		return filepath.Join(home, ".local", "state", "report-tui"), true
 	}
 	return "", false
 }

@@ -11,10 +11,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/atomicfile"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/history"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/atomicfile"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/history"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 // OpenHistory opens this report's history in dir and lists what is kept
@@ -78,7 +78,7 @@ func entryFromSaved(id uint64, saved history.Saved) *Entry {
 		}
 	} else if name, ok := strings.CutPrefix(e.Invocation, "plugin "); ok {
 		e.ArgName = name
-	} else if name, ok := strings.CutPrefix(e.Invocation, "rpt "); ok {
+	} else if name, ok := strings.CutPrefix(e.Invocation, "report "); ok {
 		e.ArgName = name
 	}
 	return e
@@ -178,7 +178,7 @@ func (a *App) rememberValues(f *formState) {
 }
 
 // rerunSelected runs the selected finished run again: a chain opens its form
-// filled with the values it ran with; a plugin or rpt command opens its
+// filled with the values it ran with; a plugin or report command opens its
 // argument line with the same text.
 func (a *App) rerunSelected() {
 	e := a.Runs.Selected()
@@ -210,10 +210,10 @@ func (a *App) rerunSelected() {
 	if strings.HasPrefix(e.Invocation, "plugin ") {
 		kind = tui.PluginKind
 	}
-	entry := tui.Entry{Kind: kind, Name: e.ArgName, Args: "rpt " + e.ArgName}
-	args := tui.NewArgLine(entry, "rpt")
+	entry := tui.Entry{Kind: kind, Name: e.ArgName, Args: "report " + e.ArgName}
+	args := tui.NewArgLine(entry, "report")
 	args.Text = e.Args
-	a.Palette = &paletteState{P: tui.Palette{Prefix: "rpt"}}
+	a.Palette = &paletteState{P: tui.Palette{Prefix: "report"}}
 	a.Palette.Args = args
 }
 
@@ -379,7 +379,7 @@ func (a *App) export(id uint64, typed string) {
 		path = abs
 	}
 	if insideReport(path, a.Root) {
-		a.toast = "inside the report: rpt-tui doesn't write there"
+		a.toast = "inside the report: report-tui doesn't write there"
 		return
 	}
 	if _, err := os.Stat(path); err == nil {

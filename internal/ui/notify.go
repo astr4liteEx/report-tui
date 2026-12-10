@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/history"
-	"github.com/astr4liteEx/rpt-tui/internal/notify"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/history"
+	"github.com/astr4liteEx/report-tui/internal/notify"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 // notice is one timed toast. Normal run ends last four seconds and failures

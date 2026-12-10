@@ -1,4 +1,4 @@
-// Package config reads rpt-tui's config.yaml and its chains.d files. Every
+// Package config reads report-tui's config.yaml and its chains.d files. Every
 // problem is collected in Errors; a broken chain is left out and the TUI still
 // starts. YAML 1.2 booleans apply: only true and false are booleans.
 package config
@@ -179,8 +179,8 @@ var Replaceable = []string{
 	"remove-page", "add-scope", "remove-scope", "add-evidence", "prune-evidence",
 }
 
-// Path returns $XDG_CONFIG_HOME/rpt-tui/config.yaml, else
-// ~/.config/rpt-tui/config.yaml. It is "" without a home.
+// Path returns $XDG_CONFIG_HOME/report-tui/config.yaml, else
+// ~/.config/report-tui/config.yaml. It is "" without a home.
 func Path(xdgConfigHome, home string) string {
 	base := xdgConfigHome
 	if base == "" {
@@ -189,7 +189,7 @@ func Path(xdgConfigHome, home string) string {
 		}
 		base = filepath.Join(home, ".config")
 	}
-	return filepath.Join(base, "rpt-tui", "config.yaml")
+	return filepath.Join(base, "report-tui", "config.yaml")
 }
 
 // LoadFile reads path and its chains.d files. A missing file is the defaults.
@@ -312,13 +312,13 @@ func includeChains(dir string, cfg *Config) {
 	}
 }
 
-// DropChainsNamedLikeCommands leaves out chains named like an rpt built-in,
+// DropChainsNamedLikeCommands leaves out chains named like an report built-in,
 // each with an error.
 func DropChainsNamedLikeCommands(cfg *Config, commands []string) {
 	kept := cfg.Chains[:0]
 	for _, c := range cfg.Chains {
 		if contains(commands, c.Name) {
-			cfg.Errors = append(cfg.Errors, fmt.Sprintf("%schain %s: `%s` is an rpt built-in", c.From(), c.Name, c.Name))
+			cfg.Errors = append(cfg.Errors, fmt.Sprintf("%schain %s: `%s` is an report built-in", c.From(), c.Name, c.Name))
 			continue
 		}
 		kept = append(kept, c)

@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/run"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 type sdkConfig = sdk.Config
@@ -148,7 +148,7 @@ func (a *App) writeAction(action tui.Action) {
 		}
 		a.confirm = confirmState{kind: confirmChain, chain: chain, hasChain: true,
 			question:  fmt.Sprintf("remove %s %s? y/n", f.ID, f.Title),
-			expectVar: "RPT_FINDING_ID", expectValue: f.ID}
+			expectVar: "REPORT_FINDING_ID", expectValue: f.ID}
 	case "remove-page":
 		p := a.selectedPage()
 		if p == nil {
@@ -156,7 +156,7 @@ func (a *App) writeAction(action tui.Action) {
 		}
 		a.confirm = confirmState{kind: confirmChain, chain: chain, hasChain: true,
 			question:  fmt.Sprintf("remove %s %s? y/n", p.ID, p.Title),
-			expectVar: "RPT_PAGE_ID", expectValue: p.ID}
+			expectVar: "REPORT_PAGE_ID", expectValue: p.ID}
 	case "remove-scope":
 		id := a.selectedScopeID()
 		var row *string
@@ -180,7 +180,7 @@ func (a *App) writeAction(action tui.Action) {
 			question = fmt.Sprintf("remove %s (%s), cited by %s? y/n", id, *row, strings.Join(by, ", "))
 		}
 		a.confirm = confirmState{kind: confirmChain, chain: chain, hasChain: true,
-			question: question, expectVar: "RPT_SCOPE_ID", expectValue: id}
+			question: question, expectVar: "REPORT_SCOPE_ID", expectValue: id}
 	case "prune-evidence":
 		n := 0
 		for _, e := range a.Report.EvidenceFiles() {
@@ -415,7 +415,7 @@ func (a *App) editFile(file string, line int) {
 // ones, and opens its x-<plugin> section in the editor.
 func (a *App) pluginSettings() {
 	if a.commands == nil || !a.commands.Ready || a.commands.Failed {
-		a.toast = "rpt's plugins are still loading; try again in a moment"
+		a.toast = "report's plugins are still loading; try again in a moment"
 		return
 	}
 	installed := a.commands.PluginNames()
@@ -446,7 +446,7 @@ func (a *App) pluginSettings() {
 	sortStrings(others)
 	options = append(options, others...)
 	if len(options) == 0 {
-		a.toast = "no plugins installed and no plugin settings in rpt.yaml"
+		a.toast = "no plugins installed and no plugin settings in report.yaml"
 		return
 	}
 	chain := config.Chain{Name: "plugin-settings", Ephemeral: true, Display: config.Takeover, Takeover: config.Raw,
@@ -457,7 +457,7 @@ func (a *App) pluginSettings() {
 		form.Rev = configRead.Config.Rev
 	}
 	if a.Palette == nil {
-		a.Palette = &paletteState{P: tui.Palette{Prefix: "rpt"}}
+		a.Palette = &paletteState{P: tui.Palette{Prefix: "report"}}
 	}
 	a.Palette.Form = form
 }
@@ -474,7 +474,7 @@ func sortStrings(s []string) {
 
 func (a *App) editPluginSettings(name, rev string) {
 	if a.Client == nil {
-		a.toast = "plugin-settings needs rpt"
+		a.toast = "plugin-settings needs report"
 		return
 	}
 	read := func() (*sdkConfig, error) { return a.Client.Config() }
@@ -501,7 +501,7 @@ func (a *App) editPluginSettings(name, rev string) {
 			return
 		}
 	}
-	file := filepath.Join(a.Root, "rpt.yaml")
+	file := filepath.Join(a.Root, "report.yaml")
 	line := 0
 	if cfg.Lines != nil {
 		if cfg.Lines.File != "" {

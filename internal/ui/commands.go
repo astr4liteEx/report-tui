@@ -1,4 +1,4 @@
-// Listing rpt's built-ins and plugins in the background, and the palette rows
+// Listing report's built-ins and plugins in the background, and the palette rows
 // they give.
 package ui
 
@@ -7,8 +7,8 @@ import (
 
 	"github.com/astr4liteEx/chainkit/record"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/report"
 )
 
 type commandResult struct {
@@ -16,7 +16,7 @@ type commandResult struct {
 	err      error
 }
 
-// commandListing is the background `rpt help --json`.
+// commandListing is the background `report help --json`.
 type commandListing struct {
 	Ready  bool
 	Failed bool
@@ -29,7 +29,7 @@ func newCommandListing(client *report.Client) *commandListing {
 	l := &commandListing{ch: make(chan commandResult, 1)}
 	if client == nil {
 		l.Ready, l.Failed = true, true
-		l.Error = "no rpt to ask"
+		l.Error = "no report to ask"
 		return l
 	}
 	go func() {
@@ -57,7 +57,7 @@ func (l *commandListing) PluginNames() []string {
 	return out
 }
 
-// startCommandListing asks rpt again, keeping the names already known until
+// startCommandListing asks report again, keeping the names already known until
 // the answer is in.
 func (a *App) startCommandListing() {
 	old := a.commands
@@ -70,7 +70,7 @@ func (a *App) startCommandListing() {
 }
 
 // pollCommands takes the answer once it arrives, then leaves out chains named
-// like an rpt built-in or a plugin and says why.
+// like an report built-in or a plugin and says why.
 func (a *App) pollCommands() bool {
 	l := a.commands
 	if l == nil || (l.Ready && l.Failed) || l.ch == nil {
@@ -82,7 +82,7 @@ func (a *App) pollCommands() bool {
 		if res.err != nil {
 			l.Failed, l.Ready = true, true
 			l.Error = res.err.Error()
-			a.pushToast("could not list rpt's commands and plugins: " + l.Error)
+			a.pushToast("could not list report's commands and plugins: " + l.Error)
 			return true
 		}
 		l.Ready, l.Commands = true, res.commands

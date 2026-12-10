@@ -7,7 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/astr4liteEx/rpt-tui/internal/terminal"
+	"github.com/astr4liteEx/report-tui/internal/terminal"
 	"github.com/charmbracelet/colorprofile"
 	xterm "github.com/charmbracelet/x/term"
 )

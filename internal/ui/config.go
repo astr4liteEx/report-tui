@@ -10,16 +10,16 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/atomicfile"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/atomicfile"
+	"github.com/astr4liteEx/report-tui/internal/config"
 )
 
 // configStamps records the mtimes of config.yaml, chains.d and theme files as
 // last read. Files are never watched; a run's end is when they are checked.
 type configStamps map[string]time.Time
 
-// DefaultConfigPath is $XDG_CONFIG_HOME/rpt-tui/config.yaml, else
-// ~/.config/rpt-tui/config.yaml.
+// DefaultConfigPath is $XDG_CONFIG_HOME/report-tui/config.yaml, else
+// ~/.config/report-tui/config.yaml.
 func DefaultConfigPath() string {
 	return config.Path(os.Getenv("XDG_CONFIG_HOME"), os.Getenv("HOME"))
 }
@@ -221,7 +221,7 @@ func (a *App) noteOwnWrite(path string) {
 	}
 }
 
-// reloadConfig reads config.yaml, chains.d and themes again, and lists rpt's
+// reloadConfig reads config.yaml, chains.d and themes again, and lists report's
 // plugins again. Live runs are untouched; history: changes wait for the next
 // start.
 func (a *App) reloadConfig() {

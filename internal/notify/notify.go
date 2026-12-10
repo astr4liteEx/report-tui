@@ -11,8 +11,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/history"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/history"
 )
 
 // RunEnd is a run that just ended.
@@ -105,7 +105,7 @@ func (e RunEnd) CommandEnv(report string) []string {
 		"RUN_STATUS=" + status,
 		"RUN_EXIT=" + exit,
 		"RUN_DURATION=" + fmt.Sprint(int(e.Took.Seconds())),
-		"RPT_REPORT_DIR=" + report,
+		"REPORT_REPORT_DIR=" + report,
 	}
 }
 
@@ -139,7 +139,7 @@ func Desktop(body string, t Terminal) []byte {
 	osc777 := t.VTE || strings.HasPrefix(t.Term, "foot") || strings.HasPrefix(t.Term, "rxvt")
 	var seq string
 	if osc777 {
-		seq = "\x1b]777;notify;rpt-tui;" + body + "\x1b\\"
+		seq = "\x1b]777;notify;report-tui;" + body + "\x1b\\"
 	} else {
 		seq = "\x1b]9;" + body + "\x1b\\"
 	}

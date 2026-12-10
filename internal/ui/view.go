@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/run"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -97,7 +97,7 @@ func (a *App) headerLines(width int) []string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString(a.Theme.Badge(a.Theme.Colour(tui.TokenAccent)).Render(" rpt-tui "))
+	b.WriteString(a.Theme.Badge(a.Theme.Colour(tui.TokenAccent)).Render(" report-tui "))
 	b.WriteString("  ")
 	for _, v := range allViews {
 		key := ""

@@ -1,7 +1,7 @@
-# Configuring rpt-tui
+# Configuring report-tui
 
-The config lives at `$XDG_CONFIG_HOME/rpt-tui/config.yaml`, else
-`~/.config/rpt-tui/config.yaml`. Every key is optional and a missing file
+The config lives at `$XDG_CONFIG_HOME/report-tui/config.yaml`, else
+`~/.config/report-tui/config.yaml`. Every key is optional and a missing file
 means the defaults. A mistake never stops startup: it is a toast, the setting
 keeps its default and a broken chain is left out until it is fixed. Only
 `true` and `false` are booleans (YAML 1.2); `yes` and `no` are words, as a
@@ -23,9 +23,9 @@ chains:
       SCAN:   { kind: file, glob: "*.nessus", remember: true }
       STRICT: { kind: choice, options: [yes, no], default: no }
     steps:
-      - rpt parse-nessus "$SCAN" > "$RUN_TMP/records.jsonl"
-      - rpt scope match < "$RUN_TMP/records.jsonl" > "$RUN_TMP/scoped.jsonl"
-      - rpt finding add < "$RUN_TMP/scoped.jsonl"
+      - report parse-nessus "$SCAN" > "$RUN_TMP/records.jsonl"
+      - report scope match < "$RUN_TMP/records.jsonl" > "$RUN_TMP/scoped.jsonl"
+      - report finding add < "$RUN_TMP/scoped.jsonl"
 ```
 
 `history:`, `notify:`, `images:` and `checkers:` are described below.
@@ -34,8 +34,8 @@ chains:
 ## Chains
 
 `chains:` holds commands keyed by name, in palette order. A name is lowercase
-letters, digits and hyphens. It may not be an rpt built-in or a plugin name;
-such a chain is left out with a toast once `rpt help` lists them.
+letters, digits and hyphens. It may not be an report built-in or a plugin name;
+such a chain is left out with a toast once `report help` lists them.
 
 | Key | Value |
 | --- | --- |
@@ -53,7 +53,7 @@ A step is a line or `{ run: <line>, allow_failure: true }`. Steps run in order
 in one terminal in the report folder; with two or more, each gets a
 `── step N/M: <line>` header. The chain stops at the first failure and is
 marked `✘ step N: <code>`; an allowed failure prints
-`── step N/M failed (<code>), continuing`. `rpt` in a step is the rpt rpt-tui
+`── step N/M failed (<code>), continuing`. `report` in a step is the report report-tui
 uses. Parameters reach the steps as environment variables; `RUN_TMP` is a
 scratch folder deleted when the run ends.
 
@@ -81,8 +81,8 @@ IDs are not added twice.
 
 `new-finding`, `set-severity`, `remove-finding`, `new-page`, `remove-page`,
 `add-scope`, `remove-scope`, `add-evidence` and `prune-evidence` change the
-report through rpt and are on the views' keys. Deletions ask first. The chains
-that change a selected finding, page or scope row pass `--if-rev`, so rpt
+report through report and are on the views' keys. Deletions ask first. The chains
+that change a selected finding, page or scope row pass `--if-rev`, so report
 refuses a write if it changed since it was read. A `config.yaml` chain of one of
 these names replaces it and keeps the view key; its own `key:` also works.
 
@@ -133,7 +133,7 @@ in Runs, dimmed until selected.
 
 ```yaml
 history:
-  dir: ~/.local/state/rpt-tui
+  dir: ~/.local/state/report-tui
   max_runs: 200
   max_days: 30
   max_transcript_mib: 10
@@ -141,7 +141,7 @@ history:
 
 | Key | Value | Default |
 | --- | --- | --- |
-| `dir` | where history goes; a leading `~/` is your home | `$XDG_STATE_HOME/rpt-tui`, else `~/.local/state/rpt-tui` |
+| `dir` | where history goes; a leading `~/` is your home | `$XDG_STATE_HOME/report-tui`, else `~/.local/state/report-tui` |
 | `max_runs` | runs kept per report | `200` |
 | `max_days` | days a run is kept | `30` |
 | `max_transcript_mib` | the last this many MiB of each run's output are kept | `10` |
@@ -154,7 +154,7 @@ in force there. With neither `HOME` nor `XDG_STATE_HOME`, history is off and a
 toast says so.
 
 `r` reruns a finished run, including one from an earlier session: a chain opens
-its form with the values it used; a plugin or rpt command opens its argument
+its form with the values it used; a plugin or report command opens its argument
 line with the same text. `x` deletes a finished run after a yes.
 `clear-history` empties the runs this session listed after a yes, leaving live
 runs and another session's new runs. `export-transcript` asks for a path, never
@@ -183,12 +183,12 @@ notify:
 
 A chain's `notify: true` or `notify: false` overrides `after_secs` and watching;
 a killed run still never notifies. Inside tmux, passthrough must be on
-(`set -g allow-passthrough on`); rpt-tui does not change tmux settings.
+(`set -g allow-passthrough on`); report-tui does not change tmux settings.
 
 `notify.command` runs through `bash -c` in the background, never as a run. Its
 output is discarded and a failure becomes a toast. It gets `RUN_NAME`,
 `RUN_STATUS` (`ok` or `failed`), `RUN_EXIT` (the code, or 128 + the signal),
-`RUN_DURATION` in whole seconds, and `RPT_REPORT_DIR`. Toasts last four seconds,
+`RUN_DURATION` in whole seconds, and `REPORT_REPORT_DIR`. Toasts last four seconds,
 ten for a failure, and at most three stack with the newest last.
 
 ## Images
@@ -203,7 +203,7 @@ images: auto   # auto (default), off, kitty, sixel or iterm2
 `auto` uses kitty in kitty and Ghostty, iTerm2 in iTerm2 and WezTerm, and
 otherwise shows the caption. `kitty`, `sixel` and `iterm2` name the protocol;
 sixel cannot be recognised from the environment, so set it where needed.
-`off` shows captions only. rpt-tui reads the environment and never queries the
+`off` shows captions only. report-tui reads the environment and never queries the
 terminal. Without a pixel size (`TIOCGWINSZ`), inside tmux or screen, inside
 its own run pane, or with no room, it shows only the caption. An image is
 hidden while a toast or popup is open; with sixel and iTerm2 a change asks for
@@ -214,7 +214,7 @@ applies an `images:` change.
 
 `c` in Findings or Problems runs the checker plugins over the report: plugins
 whose `--describe` has `"roles": ["checker"]`, except `validate`. Each runs in
-the background as `rpt <name>` with no selection; their `problem` records join
+the background as `report <name>` with no selection; their `problem` records join
 Problems with the rule named `<checker>/<rule>`, and a rule already named after
 the checker is not doubled. A refresh after a run never runs checkers.
 
@@ -222,7 +222,7 @@ the checker is not doubled. A refresh after a run never runs checkers.
 checkers: [lint, secrets]   # only these; omit for every checker
 ```
 
-A name that is not a checker plugin gets a toast once rpt lists its plugins. An
+A name that is not a checker plugin gets a toast once report lists its plugins. An
 empty `checkers:` list is a config error. Checker problems stay until the next
 `c`; a file changed since the check, or one that is gone, is shown as stale,
 and problems from a checker that failed at the next `c` stay with a stale note.

@@ -22,7 +22,7 @@ var scratchNext atomic.Uint64
 // temporary folder.
 func NewScratch() (*Scratch, error) {
 	n := scratchNext.Add(1)
-	dir := filepath.Join(os.TempDir(), fmt.Sprintf("rpt-tui-%d-%d", os.Getpid(), n))
+	dir := filepath.Join(os.TempDir(), fmt.Sprintf("report-tui-%d-%d", os.Getpid(), n))
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		return nil, err
 	}

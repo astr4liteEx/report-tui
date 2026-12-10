@@ -101,8 +101,8 @@ func hasPython(t *testing.T) {
 
 func TestChildGetsColourTerminalFolderAndEnvironment(t *testing.T) {
 	dir := t.TempDir()
-	l := NewLaunch([]string{"sh", "-c", `echo "term=$TERM colorterm=$COLORTERM report=$RPT_REPORT_DIR"; echo "cwd=$(pwd -P)"`}, dir)
-	l.Env = append(l.Env, "RPT_REPORT_DIR=/some/report")
+	l := NewLaunch([]string{"sh", "-c", `echo "term=$TERM colorterm=$COLORTERM report=$REPORT_REPORT_DIR"; echo "cwd=$(pwd -P)"`}, dir)
+	l.Env = append(l.Env, "REPORT_REPORT_DIR=/some/report")
 	r, err := Spawn(*l, Size{Rows: 10, Cols: 120})
 	if err != nil {
 		t.Fatal(err)

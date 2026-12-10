@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 // QuietAfter is how long a live run must be silent to show as quiet.
@@ -18,7 +18,7 @@ const QuietAfter = 3 * time.Second
 type TakeoverStyle uint8
 
 const (
-	// Emulated means rpt-tui draws the run itself.
+	// Emulated means report-tui draws the run itself.
 	Emulated TakeoverStyle = iota
 	// Raw means the run owns the real terminal.
 	Raw
@@ -60,7 +60,7 @@ type Entry struct {
 	SelectNew   *selectNew
 	Invocation  string
 	Params      []string
-	// Chain is a chain run's name; ArgName and Args are a plugin or rpt
+	// Chain is a chain run's name; ArgName and Args are a plugin or report
 	// command and the argument line as typed.
 	Chain       string
 	ChainNotify *bool

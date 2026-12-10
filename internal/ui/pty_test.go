@@ -9,18 +9,18 @@ import (
 	"time"
 
 	"charm.land/cvt"
-	"github.com/astr4liteEx/rpt-tui/internal/terminal"
+	"github.com/astr4liteEx/report-tui/internal/terminal"
 	"github.com/creack/pty"
 )
 
 // TestHostAppHelper is not a test when run normally: TestHostInARealPTY runs
 // this same binary in a PTY with the environment below.
 func TestHostAppHelper(t *testing.T) {
-	if os.Getenv("RPT_TUI_HELPER") != "1" {
+	if os.Getenv("REPORT_TUI_HELPER") != "1" {
 		return
 	}
 	term := terminal.New(os.Stdin, os.Stdout)
-	app := New(os.Getenv("RPT_TUI_HELPER_DIR"))
+	app := New(os.Getenv("REPORT_TUI_HELPER_DIR"))
 	app.AttachTerminal(term)
 	m := &Model{App: app, Term: term}
 	if _, err := app.Launch("child", []string{"sh", "-c", `echo "start:$(stty size)"; while read x; do echo "size:$(stty size) got:$x"; done`}, Pane()); err != nil {
@@ -67,7 +67,7 @@ func TestHostInARealPTY(t *testing.T) {
 	}
 	dir := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=TestHostAppHelper", "-test.v=false")
-	cmd.Env = append(os.Environ(), "RPT_TUI_HELPER=1", "RPT_TUI_HELPER_DIR="+dir)
+	cmd.Env = append(os.Environ(), "REPORT_TUI_HELPER=1", "REPORT_TUI_HELPER_DIR="+dir)
 	p, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: 80, Rows: 24})
 	if err != nil {
 		t.Fatal(err)

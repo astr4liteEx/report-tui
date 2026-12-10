@@ -1,4 +1,4 @@
-// Package ui is the terminal-host part of the Go rpt-tui: the Runs panel,
+// Package ui is the terminal-host part of the Go report-tui: the Runs panel,
 // giving a run the keys, takeover, transcripts and quitting. Report views,
 // the palette and configuration arrive in later steps.
 package ui
@@ -13,13 +13,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/history"
-	"github.com/astr4liteEx/rpt-tui/internal/images"
-	"github.com/astr4liteEx/rpt-tui/internal/notify"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
-	"github.com/astr4liteEx/rpt-tui/internal/terminal"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/history"
+	"github.com/astr4liteEx/report-tui/internal/images"
+	"github.com/astr4liteEx/report-tui/internal/notify"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/terminal"
 )
 
 type confirmKind uint8
@@ -155,7 +155,7 @@ type App struct {
 	FilePicker   string
 	ThemeSetting *config.ThemeSetting
 
-	// The rpt commands and plugins listed in the background.
+	// The report commands and plugins listed in the background.
 	commands *commandListing
 
 	// A picker run in progress and what it fills.
@@ -348,7 +348,7 @@ func (a *App) spawnLaunch(label string, launch *run.Launch, display Display, scr
 	launch.Colors = a.runColors()
 	launch.Unset = append(launch.Unset, report.SelectionVars...)
 	launch.Unset = append(launch.Unset, a.Unset...)
-	launch.Env = append(launch.Env, "RPT_REPORT_DIR="+a.Root)
+	launch.Env = append(launch.Env, "REPORT_REPORT_DIR="+a.Root)
 	if a.Client != nil {
 		launch.Env = append(launch.Env, "PATH="+a.Client.Path)
 	}

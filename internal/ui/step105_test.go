@@ -12,11 +12,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/record"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/history"
-	"github.com/astr4liteEx/rpt-tui/internal/images"
-	"github.com/astr4liteEx/rpt-tui/internal/notify"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/history"
+	"github.com/astr4liteEx/report-tui/internal/images"
+	"github.com/astr4liteEx/report-tui/internal/notify"
+	"github.com/astr4liteEx/report-tui/internal/report"
 )
 
 func startNamedChain(t *testing.T, a *App, name string) *Entry {
@@ -169,7 +169,7 @@ func TestRerunRestoresAPluginsArgumentLine(t *testing.T) {
 	writeConfig(t, f, "")
 	f.app.OpenHistory(hist)
 	f.app.commands = fakeCommands()
-	f.app.runLine("plugin greet", "rpt greet world", "greet", "world")
+	f.app.runLine("plugin greet", "report greet world", "greet", "world")
 	e := finishNamed(t, f.app, f.app.Selected())
 	if e.SavedKey == "" {
 		t.Fatal("plugin run not saved")
@@ -227,7 +227,7 @@ func TestExportWritesPlainTextAndAsksBeforeOverwrite(t *testing.T) {
 	hist := t.TempDir()
 	writeConfig(t, f, "")
 	f.app.OpenHistory(hist)
-	f.app.runLine("rpt echo", "printf 'line-1\\nline-2\\n'", "echo", "")
+	f.app.runLine("report echo", "printf 'line-1\\nline-2\\n'", "echo", "")
 	e := finishNamed(t, f.app, f.app.Selected())
 	if e == nil {
 		t.Fatal("run missing")
@@ -277,7 +277,7 @@ func TestExportRefusesTheReportAndWithoutARunSaysSo(t *testing.T) {
 	if !strings.Contains(f.app.toast, "no run selected") {
 		t.Fatalf("toast = %q", f.app.toast)
 	}
-	f.app.runLine("rpt echo", "echo hi", "echo", "")
+	f.app.runLine("report echo", "echo hi", "echo", "")
 	e := finishNamed(t, f.app, f.app.Selected())
 	f.app.export(e.ID, filepath.Join(f.root, "findings", "out.txt"))
 	if !strings.Contains(f.app.toast, "inside the report") {

@@ -800,7 +800,7 @@ func (e *Emulator) registerDefaultCsiHandlers() {
 
 		switch n {
 		case 5: // Operating Status
-			// We're always ready, and answer as the Rust rpt-tui's responder
+			// We're always ready, and answer as the Rust report-tui's responder
 			// did: ESC [ 0 n, not the DEC form.
 			_, _ = io.WriteString(e.pw, "\x1b[0n")
 		case 6: // Cursor Position Report [ansi.CPR]

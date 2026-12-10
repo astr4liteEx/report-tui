@@ -48,10 +48,10 @@ func TestShowingPagesDoesNotChangeTheFindingsSelection(t *testing.T) {
 	typeKey(f.app, 'j', "j")
 	typeKey(f.app, '1', "1")
 	env := strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_FINDING_ID=F-003") {
+	if !strings.Contains(env, "REPORT_FINDING_ID=F-003") {
 		t.Fatalf("findings selection changed: %s", env)
 	}
-	if !strings.Contains(env, "RPT_PAGE_ID=P-002") {
+	if !strings.Contains(env, "REPORT_PAGE_ID=P-002") {
 		t.Fatalf("page selection missing after Pages was shown: %s", env)
 	}
 }
@@ -59,16 +59,16 @@ func TestShowingPagesDoesNotChangeTheFindingsSelection(t *testing.T) {
 func TestPageVariablesAppearOnlyAfterPagesIsShown(t *testing.T) {
 	f := newFixture(t)
 	env := strings.Join(f.app.SelectionEnv(), "\n")
-	if strings.Contains(env, "RPT_PAGE_") {
+	if strings.Contains(env, "REPORT_PAGE_") {
 		t.Fatalf("page variables before Pages was shown: %s", env)
 	}
 	typeKey(f.app, '2', "2")
 	env = strings.Join(f.app.SelectionEnv(), "\n")
 	for _, want := range []string{
-		"RPT_PAGE_ID=P-001",
-		"RPT_PAGE_FILE=" + f.root + "/pages/P-001-summary.md",
-		"RPT_PAGE_LINE=6",
-		"RPT_PAGE_REV=prev1",
+		"REPORT_PAGE_ID=P-001",
+		"REPORT_PAGE_FILE=" + f.root + "/pages/P-001-summary.md",
+		"REPORT_PAGE_LINE=6",
+		"REPORT_PAGE_REV=prev1",
 	} {
 		if !strings.Contains(env, want) {
 			t.Errorf("page env lacks %q:\n%s", want, env)
@@ -89,12 +89,12 @@ func TestPageLineFollowsTheScrolledHeading(t *testing.T) {
 		t.Fatalf("did not scroll to the heading:\n%s", screen(f.app))
 	}
 	env := strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_PAGE_LINE=7") {
+	if !strings.Contains(env, "REPORT_PAGE_LINE=7") {
 		t.Fatalf("heading line not tracked: %q\n%s", env, screen(f.app))
 	}
 	sendKey(f.app, tea.KeyEsc)
 	env = strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_PAGE_LINE=6") {
+	if !strings.Contains(env, "REPORT_PAGE_LINE=6") {
 		t.Fatalf("unscrolled page line = %q", env)
 	}
 }

@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/images"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/images"
+	"github.com/astr4liteEx/report-tui/internal/report"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -32,12 +32,12 @@ func (a *App) evidencePreview() preview {
 	}
 	if !e.Record.Exists {
 		if path == "" {
-			lines = append(lines, a.Theme.Error("✘ outside the report: rpt reads only files inside it"))
+			lines = append(lines, a.Theme.Error("✘ outside the report: report reads only files inside it"))
 		} else {
 			lines = append(lines, a.Theme.Error("✘ missing: no such file"))
 		}
 	} else if infoErr != nil {
-		lines = append(lines, a.Theme.Error("✘ unreadable: rpt sees it, but it can't be read"))
+		lines = append(lines, a.Theme.Error("✘ unreadable: report sees it, but it can't be read"))
 	} else {
 		what := "binary"
 		if info.image {

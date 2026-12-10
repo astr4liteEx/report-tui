@@ -1,8 +1,8 @@
-# rpt-tui (Go rewrite)
+# report-tui (Go rewrite)
 
-This repository is the Go rewrite of the Rust `rpt-tui`. It is part of the
+This repository is the Go rewrite of the Rust `report-tui`. It is part of the
 tools rebuild described in `PLAN.md` in the `refactor` worktree, and will
-replace the Rust implementation in `../util/rpt-tui` when the rebuild is
+replace the Rust implementation in `../util/rpt-tui` (historical name) when the rebuild is
 accepted.
 
 **Status: step 10.6.** Report discovery, `--describe`, the Findings and
@@ -10,7 +10,7 @@ Problems, Pages, Scope and Evidence views, their navigation and previews, and
 the selection variables runs get are implemented. The command palette, chains
 and their forms, the file and scope pickers, `config.yaml`, `chains.d`, keys
 and the key guide, themes and the built-in editor are implemented; every report
-change goes through rpt, a plugin or the editor. Run history and rerun/clear/
+change goes through report, a plugin or the editor. Run history and rerun/clear/
 export, notifications, evidence images and checker plugins are implemented.
 The checklist audit is complete: 282 of 290 behaviour items and 489 of 499
 Rust tests are covered; the remaining write-chain end-to-end tests, accepted
@@ -32,7 +32,7 @@ differences and follow-ups are in [`docs/audit-10.6.md`](docs/audit-10.6.md).
 
 ## Configure
 
-`$XDG_CONFIG_HOME/rpt-tui/config.yaml` or `~/.config/rpt-tui/config.yaml`
+`$XDG_CONFIG_HOME/report-tui/config.yaml` or `~/.config/report-tui/config.yaml`
 holds your chains, keys, theme and file picker; `chains.d/*.yaml` beside it
 adds chains. Every key is optional: a mistake is a toast, the setting keeps its
 default and a broken chain is left out. The TUI edits only `theme:` and the
@@ -63,7 +63,7 @@ internal/config/              config.yaml, chains.d, chain validation and safe e
 internal/history/             per-report run history, recent commands, remembered values
 internal/notify/              run-end messages, OSC/bell/notify.command
 internal/images/              terminal graphics protocol choice and image output
-internal/report/              rpt client, report discovery, the report model, checkers
+internal/report/              report client, report discovery, the report model, checkers
 internal/markdown/            report previews: headings, emphasis, links, tables, code
 internal/run/                 PTYs, the emulator, status, keys, chains, transcripts, scratch folders
 internal/atomicfile/          whole-file writes

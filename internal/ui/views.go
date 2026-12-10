@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 // ViewID is one of the four report views.
@@ -339,14 +339,14 @@ func (a *App) selectedEvidence() *report.EvidenceEntry {
 	return &files[max(0, min(a.evidenceSel, len(files)-1))]
 }
 
-// validate runs rpt validate in the pane. Its problems are refreshed when the
+// validate runs report validate in the pane. Its problems are refreshed when the
 // run ends, like every run's.
 func (a *App) validate() {
 	if a.Client == nil {
-		a.toast = "rpt validate needs a report"
+		a.toast = "report validate needs a report"
 		return
 	}
-	if _, err := a.Launch("rpt validate", []string{a.Client.Bin, "validate"}, Pane()); err != nil {
+	if _, err := a.Launch("report validate", []string{a.Client.Bin, "validate"}, Pane()); err != nil {
 		a.toast = err.Error()
 	}
 }

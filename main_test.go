@@ -20,8 +20,8 @@ func TestDescribeIsOneLineOfPluginJSON(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &d); err != nil {
 		t.Fatalf("json: %v: %q", err, out.String())
 	}
-	if d["summary"] != "Terminal UI for a report: run rpt, plugins and chains" ||
-		d["usage"] != "rpt tui" || d["version"] != "v0.2.0" {
+	if d["summary"] != "Terminal UI for a report: run report, plugins and chains" ||
+		d["usage"] != "report tui" || d["version"] != "v0.2.0" {
 		t.Fatalf("description = %v", d)
 	}
 	if _, ok := d["input"]; ok {
@@ -48,7 +48,7 @@ func TestDirectStartupNeedsRptOnPath(t *testing.T) {
 	if code := run(nil, &out, &errOut); code != 2 {
 		t.Fatalf("exit = %d", code)
 	}
-	if !strings.Contains(errOut.String(), "rpt not found on PATH") {
+	if !strings.Contains(errOut.String(), "report not found on PATH") {
 		t.Fatalf("stderr = %q", errOut.String())
 	}
 }

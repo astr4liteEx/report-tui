@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 func (a *App) scopeRows(height, width int) []string {

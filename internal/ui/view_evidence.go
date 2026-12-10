@@ -2,7 +2,7 @@ package ui
 
 import (
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 func (a *App) evidenceRows(height, width int) []string {

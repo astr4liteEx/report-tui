@@ -13,7 +13,7 @@ file_picker: "fzf"
 keys:
   palette: [":", ctrl-k]
   validate: null
-history: { dir: ~/.local/state/rpt-tui, max_runs: 200, max_days: 30, max_transcript_mib: 10 }
+history: { dir: ~/.local/state/report-tui, max_runs: 200, max_days: 30, max_transcript_mib: 10 }
 notify: { desktop: true, bell: false, after_secs: 30, command: null }
 images: auto
 chains:
@@ -24,15 +24,15 @@ chains:
       SCAN:   { kind: file, glob: "*.nessus", remember: true }
       STRICT: { kind: choice, options: [yes, no], default: no }
     steps:
-      - rpt parse-nessus "$SCAN" > "$RUN_TMP/records.jsonl"
-      - rpt scope match < "$RUN_TMP/records.jsonl" > "$RUN_TMP/scoped.jsonl"
-      - rpt finding add < "$RUN_TMP/scoped.jsonl"
+      - report parse-nessus "$SCAN" > "$RUN_TMP/records.jsonl"
+      - report scope match < "$RUN_TMP/records.jsonl" > "$RUN_TMP/scoped.jsonl"
+      - report finding add < "$RUN_TMP/scoped.jsonl"
   pdf-draft:
     description: Validate, assemble and render a draft PDF
     params: { CLIENT: { kind: text, default: Acme } }
     steps:
-      - { run: rpt validate, allow_failure: true }
-      - rpt assemble | rpt render-pdf --client "$CLIENT"
+      - { run: report validate, allow_failure: true }
+      - report assemble | report render-pdf --client "$CLIENT"
 `
 	cfg := Load(text)
 	if len(cfg.Errors) != 0 {
@@ -237,7 +237,7 @@ func TestBuiltinChainsTrackTheReportsLevels(t *testing.T) {
 }
 
 func TestPathAndDefaults(t *testing.T) {
-	if Path("/x", "/h") != "/x/rpt-tui/config.yaml" || Path("", "/h") != "/h/.config/rpt-tui/config.yaml" {
+	if Path("/x", "/h") != "/x/report-tui/config.yaml" || Path("", "/h") != "/h/.config/report-tui/config.yaml" {
 		t.Fatal("path")
 	}
 	cfg := LoadFile(filepath.Join(t.TempDir(), "missing.yaml"))
@@ -325,7 +325,7 @@ chains:
 func TestAChainNamedLikeAnRptCommandIsDropped(t *testing.T) {
 	cfg := Load("chains:\n  finding:\n    steps: ['true']\n")
 	DropChainsNamedLikeCommands(&cfg, []string{"finding"})
-	if len(cfg.Chains) != 0 || len(cfg.Errors) != 1 || !strings.Contains(cfg.Errors[0], "rpt built-in") {
+	if len(cfg.Chains) != 0 || len(cfg.Errors) != 1 || !strings.Contains(cfg.Errors[0], "report built-in") {
 		t.Fatalf("chains = %+v, errors = %v", cfg.Chains, cfg.Errors)
 	}
 }

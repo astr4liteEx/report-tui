@@ -1,14 +1,14 @@
-// Running the Go rpt-tui: Bubble Tea and the real terminal.
+// Running the Go report-tui: Bubble Tea and the real terminal.
 package ui
 
 import (
 	"os"
 
-	"github.com/astr4liteEx/rpt-tui/internal/history"
-	"github.com/astr4liteEx/rpt-tui/internal/images"
-	"github.com/astr4liteEx/rpt-tui/internal/notify"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt-tui/internal/terminal"
+	"github.com/astr4liteEx/report-tui/internal/history"
+	"github.com/astr4liteEx/report-tui/internal/images"
+	"github.com/astr4liteEx/report-tui/internal/notify"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/terminal"
 )
 
 // Run opens root, loads the report through client, and runs the TUI until

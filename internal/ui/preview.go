@@ -1,6 +1,6 @@
 // The right-hand previews: a finding, page, problem, scope row or evidence
-// file, with the row positions of headings for RPT_FINDING_LINE and
-// RPT_PAGE_LINE.
+// file, with the row positions of headings for REPORT_FINDING_LINE and
+// REPORT_PAGE_LINE.
 package ui
 
 import (
@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/markdown"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report-tui/internal/markdown"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 type headingRow struct {

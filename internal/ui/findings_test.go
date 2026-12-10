@@ -7,7 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/report"
 )
 
 func TestFindingsViewShowsHeaderPanelsProblemsAndPreview(t *testing.T) {
@@ -151,19 +151,19 @@ func TestEnterOnAnEmptyPanelExpandsNothing(t *testing.T) {
 func TestSelectionVariablesAreTheSelectedKindOnly(t *testing.T) {
 	f := newFixture(t)
 	env := strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_FINDING_ID=F-003") || !strings.Contains(env, "RPT_FINDING_REV=rev3") ||
-		!strings.Contains(env, "RPT_FINDING_FILE=") || !strings.Contains(env, "RPT_FINDING_LINE=1") {
+	if !strings.Contains(env, "REPORT_FINDING_ID=F-003") || !strings.Contains(env, "REPORT_FINDING_REV=rev3") ||
+		!strings.Contains(env, "REPORT_FINDING_FILE=") || !strings.Contains(env, "REPORT_FINDING_LINE=1") {
 		t.Fatalf("finding env = %q", env)
 	}
-	if strings.Contains(env, "RPT_PROBLEM_FILE") || strings.Contains(env, "RPT_PAGE_ID") || strings.Contains(env, "RPT_SCOPE_ID") {
+	if strings.Contains(env, "REPORT_PROBLEM_FILE") || strings.Contains(env, "REPORT_PAGE_ID") || strings.Contains(env, "REPORT_SCOPE_ID") {
 		t.Fatalf("unused selection kind set: %s", env)
 	}
 	sendKey(f.app, tea.KeyTab)
 	env = strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_PROBLEM_FILE=") || !strings.Contains(env, "RPT_PROBLEM_LINE=5") {
+	if !strings.Contains(env, "REPORT_PROBLEM_FILE=") || !strings.Contains(env, "REPORT_PROBLEM_LINE=5") {
 		t.Fatalf("problem env = %q", env)
 	}
-	if strings.Contains(env, "RPT_FINDING_ID") {
+	if strings.Contains(env, "REPORT_FINDING_ID") {
 		t.Fatalf("problem selection also set a finding: %s", env)
 	}
 }
@@ -175,7 +175,7 @@ func TestWrappedSectionScrollSetsTheFindingLine(t *testing.T) {
 		typeKey(f.app, 'j', "j")
 	}
 	env := strings.Join(f.app.SelectionEnv(), "\n")
-	if !strings.Contains(env, "RPT_FINDING_LINE=10") {
+	if !strings.Contains(env, "REPORT_FINDING_LINE=10") {
 		t.Fatalf("section line not tracked: %q\n%s", env, screen(f.app))
 	}
 }
@@ -183,7 +183,7 @@ func TestWrappedSectionScrollSetsTheFindingLine(t *testing.T) {
 func TestToastAndUnknownSchemaBanner(t *testing.T) {
 	f := newFixture(t)
 	f.app.Report.Version = &report.Version{Version: "v9.0.0", FindingSchema: 4}
-	f.app.toast = "rpt: config broke"
+	f.app.toast = "report: config broke"
 	out := screen(f.app)
 	if !strings.Contains(out, "config broke") {
 		t.Fatalf("toast missing:\n%s", out)
@@ -213,7 +213,7 @@ func lastLine(s string) string {
 
 func TestARunGetsTheSelectedFindingVariables(t *testing.T) {
 	f := newFixture(t)
-	e, err := f.app.Launch("show", []string{"sh", "-c", `echo "id=$RPT_FINDING_ID line=$RPT_FINDING_LINE rev=$RPT_FINDING_REV file=$(basename "$RPT_FINDING_FILE")"; sleep 1`}, Pane())
+	e, err := f.app.Launch("show", []string{"sh", "-c", `echo "id=$REPORT_FINDING_ID line=$REPORT_FINDING_LINE rev=$REPORT_FINDING_REV file=$(basename "$REPORT_FINDING_FILE")"; sleep 1`}, Pane())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +227,7 @@ func TestARunGetsTheSelectedFindingVariables(t *testing.T) {
 func TestARunGetsOnlyTheSelectedKindVariables(t *testing.T) {
 	f := newFixture(t)
 	sendKey(f.app, tea.KeyTab) // Problems
-	e, err := f.app.Launch("show", []string{"sh", "-c", `echo "p=${RPT_PROBLEM_FILE:+set} f=${RPT_FINDING_ID-unset} line=$RPT_PROBLEM_LINE"; sleep 1`}, Pane())
+	e, err := f.app.Launch("show", []string{"sh", "-c", `echo "p=${REPORT_PROBLEM_FILE:+set} f=${REPORT_FINDING_ID-unset} line=$REPORT_PROBLEM_LINE"; sleep 1`}, Pane())
 	if err != nil {
 		t.Fatal(err)
 	}

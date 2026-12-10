@@ -1,6 +1,6 @@
-# rpt-tui behaviour checklist
+# report-tui behaviour checklist
 
-This is the behaviour contract for the Go rewrite of `rpt-tui`. It was taken
+This is the behaviour contract for the Go rewrite of `report-tui`. It was taken
 from the Rust implementation at commit `b76a036` (Cargo version 0.2.0):
 `README.md`, `docs/config.md`, and the test suite (490 integration tests in
 `tests/` and 9 inline unit tests in `src/`). Every item below is deliberately
@@ -14,7 +14,7 @@ discovery, view, selection and preview items its tests cover; step 10.4 checked
 palette, chains, forms and themes; step 10.5 checked history, notifications,
 images and checkers. Step 10.6 audited every item and every Rust test: 282 of
 the 290 behaviour items and 489 of the 499 tests are checked. The remaining
-eight behaviour items and ten tests are the write chains' end-to-end rpt
+eight behaviour items and ten tests are the write chains' end-to-end report
 round-trips, listed with the accepted differences and follow-ups in
 [`audit-10.6.md`](audit-10.6.md).
 
@@ -28,26 +28,26 @@ Sources are marked:
 
 ## 1. Process contract, startup and report discovery
 
-- [x] `rpt-tui --describe` exits 0 and prints exactly one line of JSON for rpt's plugin protocol. [README]
-- [x] The description has summary `Terminal UI for a report: run rpt, plugins and chains`, usage `rpt tui`, the TUI's own version (v0.2.0 in the Rust build), and no `input` or `output` members. [test: tests/startup.rs]
-- [x] rpt-tui is usable both as an rpt plugin (`rpt tui`) and directly (`rpt-tui`). [README]
-- [x] The build targets Linux amd64 and arm64 and requires rpt v0.2.0 or newer with record schema 3. [README]
-- [x] The report is the one rpt itself would use: `$RPT_REPORT_DIR` when set, otherwise the nearest folder at or above the working directory that holds `rpt.yaml`. [README]
-- [x] The report is discovered by asking rpt (`rpt ls --current` / `--json`), not by reading report files directly. [test: tests/report_root.rs]
-- [x] A stuck rpt is stopped at a deadline instead of hanging rpt-tui. [test: tests/report_root.rs]
-- [x] Outside a report, rpt-tui exits 2 with a message beginning `rpt-tui: no report:` and explains `rpt new <dir>` and `--like <report>`. [README]
-- [x] Outside a report, if reports exist under the current folder, it lists up to ten with their absolute paths and finding counts, then `… and N more (rpt ls lists them all)`, and tells the user to set `RPT_REPORT_DIR`. [test: tests/startup.rs]
-- [x] A listed report whose `rpt.yaml` does not parse is marked `rpt.yaml doesn't parse`. [test: tests/startup.rs]
-- [x] Without rpt on `PATH`, it exits 2 and says `rpt not found on PATH`. [README]
-- [x] An rpt older than record schema 3 is refused with both found values: `rpt-tui needs rpt v0.2.0 or newer, with record schema 3 (found <version>, schema <n>)`. [test: tests/startup.rs]
-- [x] The version check does not depend on `RPT_REPORT_DIR`: an old version is still diagnosed when rpt would reject that variable. [test: tests/startup.rs]
-- [x] When rpt rejects `RPT_REPORT_DIR`, its reason is shown after `RPT_REPORT_DIR is set, but rpt says:`. [test: tests/startup.rs]
-- [x] When `rpt ls --current` fails for another reason, its stderr is shown and the message explains that rpt from before `ls --current` fails this way. [test: tests/startup.rs]
+- [x] `report-tui --describe` exits 0 and prints exactly one line of JSON for report's plugin protocol. [README]
+- [x] The description has summary `Terminal UI for a report: run report, plugins and chains`, usage `report tui`, the TUI's own version (v0.2.0 in the Rust build), and no `input` or `output` members. [test: tests/startup.rs]
+- [x] report-tui is usable both as an report plugin (`report tui`) and directly (`report-tui`). [README]
+- [x] The build targets Linux amd64 and arm64 and requires report v0.2.0 or newer with record schema 3. [README]
+- [x] The report is the one report itself would use: `$REPORT_REPORT_DIR` when set, otherwise the nearest folder at or above the working directory that holds `report.yaml`. [README]
+- [x] The report is discovered by asking report (`report ls --current` / `--json`), not by reading report files directly. [test: tests/report_root.rs]
+- [x] A stuck report is stopped at a deadline instead of hanging report-tui. [test: tests/report_root.rs]
+- [x] Outside a report, report-tui exits 2 with a message beginning `report-tui: no report:` and explains `report new <dir>` and `--like <report>`. [README]
+- [x] Outside a report, if reports exist under the current folder, it lists up to ten with their absolute paths and finding counts, then `… and N more (report ls lists them all)`, and tells the user to set `REPORT_REPORT_DIR`. [test: tests/startup.rs]
+- [x] A listed report whose `report.yaml` does not parse is marked `report.yaml doesn't parse`. [test: tests/startup.rs]
+- [x] Without report on `PATH`, it exits 2 and says `report not found on PATH`. [README]
+- [x] An report older than record schema 3 is refused with both found values: `report-tui needs report v0.2.0 or newer, with record schema 3 (found <version>, schema <n>)`. [test: tests/startup.rs]
+- [x] The version check does not depend on `REPORT_REPORT_DIR`: an old version is still diagnosed when report would reject that variable. [test: tests/startup.rs]
+- [x] When report rejects `REPORT_REPORT_DIR`, its reason is shown after `REPORT_REPORT_DIR is set, but report says:`. [test: tests/startup.rs]
+- [x] When `report ls --current` fails for another reason, its stderr is shown and the message explains that report from before `ls --current` fails this way. [test: tests/startup.rs]
 - [x] If the fallback report listing also fails, startup still uses the plain no-report message. [test: tests/startup.rs]
 - [x] An unknown newer record schema shows a banner naming the schema rather than crashing. [test: tests/home_screen.rs]
-- [x] A broken `rpt.yaml` is reported as a toast, not a crash. [test: tests/home_screen.rs]
+- [x] A broken `report.yaml` is reported as a toast, not a crash. [test: tests/home_screen.rs]
 - [x] Startup never blocks on a config mistake: bad parts fall back to defaults and are reported. [README, config]
-- [x] `rpt-tui` never writes report files itself; every report change goes through rpt, a plugin or the editor. [README]
+- [x] `report-tui` never writes report files itself; every report change goes through report, a plugin or the editor. [README]
 
 ## 2. Screen shell, views and navigation
 
@@ -72,26 +72,26 @@ Sources are marked:
 
 ## 3. Findings and Problems
 
-- [x] Findings are listed most severe first, using the report's own configured severity order; ties keep rpt's order. [README, test: tests/home_screen.rs]
+- [x] Findings are listed most severe first, using the report's own configured severity order; ties keep report's order. [README, test: tests/home_screen.rs]
 - [x] The header shows counts for each severity and the number of problems. [test: tests/home_screen.rs]
-- [x] If `rpt config get` fails, findings fall back to rpt's default severity order and default headings, and a toast carries rpt's error. [test: tests/home_screen.rs]
+- [x] If `report config get` fails, findings fall back to report's default severity order and default headings, and a toast carries report's error. [test: tests/home_screen.rs]
 - [x] A finding row shows its ID and title; the Problems rows show severity, rule, message and `file:line`. [README, test: tests/home_screen.rs]
-- [x] `rpt validate` runs on `v`, in the pane; its problems are refreshed after every run as well. [README]
-- [x] `rpt validate` exiting 1 with problem records is a normal result, not a failed run; other exit codes are errors. [test: tests/rpt_client.rs]
-- [x] A finding written in rpt's old format is left out of Findings and appears as a problem at its line, carrying rpt's own reason. [test: tests/home_screen.rs]
-- [x] Problem records from a checker are joined with `rpt validate`'s problems once, without duplicate identical problems. [test: tests/rpt_client.rs]
+- [x] `report validate` runs on `v`, in the pane; its problems are refreshed after every run as well. [README]
+- [x] `report validate` exiting 1 with problem records is a normal result, not a failed run; other exit codes are errors. [test: tests/report_client.rs]
+- [x] A finding written in report's old format is left out of Findings and appears as a problem at its line, carrying report's own reason. [test: tests/home_screen.rs]
+- [x] Problem records from a checker are joined with `report validate`'s problems once, without duplicate identical problems. [test: tests/report_client.rs]
 - [x] Finding and page previews render Markdown: emphasis, lists, links, tables and fenced code. [README]
 - [x] Image links in previews show as a caption and file path instead of raw Markdown. [test: tests/markdown_preview.rs]
 - [x] Code blocks in a known language are syntax-highlighted in the theme's colours; unknown languages stay in the code colour. [README, test: tests/markdown_preview.rs]
 - [x] Without colour, code is plain but comments keep their italics, fences stay, and surrounding text is unchanged. [test: tests/markdown_preview.rs]
 - [x] Preview section headings use the report's configured section names. [test: tests/home_screen.rs]
-- [x] Sections appear in rpt's configured order first (fixed and required custom sections), then remaining sections alphabetically. [test: tests/home_screen.rs]
+- [x] Sections appear in report's configured order first (fixed and required custom sections), then remaining sections alphabetically. [test: tests/home_screen.rs]
 - [x] `e` opens the selected finding in the editor; on Problems it opens the problem's file at its line, including a plugin-settings problem at its `x-<plugin>` section. [README]
-- [x] `RPT_FINDING_LINE`, and the line `e` uses, is 1 unless the expanded preview is scrolled, in which case it is the heading line of the section at the top. [README, test: tests/section_jump.rs]
+- [x] `REPORT_FINDING_LINE`, and the line `e` uses, is 1 unless the expanded preview is scrolled, in which case it is the heading line of the section at the top. [README, test: tests/section_jump.rs]
 - [x] Wrapped rows count toward the section line, and the blank row above a heading belongs to that heading's section. [test: tests/section_jump.rs]
 - [x] The line follows the scroll immediately, even before the next frame is drawn. [test: tests/section_jump.rs]
 - [ ] `n` adds a finding through the built-in `new-finding` chain and selects it; `s` sets its severity; `d` removes it after a yes. [README, config]
-- [x] Writes to a selected finding pass `RPT_FINDING_REV` as `--if-rev`; a changed item changes nothing, refreshes, and says `<chain>: <id> changed since it was read; refreshed, try again`. [README, config, test: tests/write_actions.rs]
+- [x] Writes to a selected finding pass `REPORT_FINDING_REV` as `--if-rev`; a changed item changes nothing, refreshes, and says `<chain>: <id> changed since it was read; refreshed, try again`. [README, config, test: tests/write_actions.rs]
 - [x] A write exiting 3 is treated the same way as a changed rev. [config]
 - [x] `n` then `esc` leaves the selection alone even if a later run adds a finding. [test: tests/write_actions.rs]
 - [x] The selection is the highlighted row of whichever of Findings and Problems was used last; choosing the other clears the first kind's variables. [README, config]
@@ -101,12 +101,12 @@ Sources are marked:
 - [x] Pages is the second view and lists the report's pages in report order, with a dim marker row showing where findings go. [README, test: tests/pages_view.rs]
 - [x] The right side shows the selected page's body and renders its Markdown. [README]
 - [x] `e` opens the page at its body, or at the `##` heading the expanded preview was scrolled to. [README, test: tests/pages_view.rs]
-- [x] `RPT_PAGE_LINE` is the body line (the line after frontmatter) or the scrolled heading line; `RPT_PAGE_FILE` is absolute; `RPT_PAGE_REV` is the page's rev. [README, config, test: tests/pages_view.rs]
+- [x] `REPORT_PAGE_LINE` is the body line (the line after frontmatter) or the scrolled heading line; `REPORT_PAGE_FILE` is absolute; `REPORT_PAGE_REV` is the page's rev. [README, config, test: tests/pages_view.rs]
 - [x] Page variables reach a run only after the Pages view has been shown; a run started from Findings before that gets none. [README, test: tests/pages_view.rs]
 - [x] Showing Pages does not change the Findings selection, and both can be passed to a run. [test: tests/pages_view.rs]
 - [x] A chain with `needs: page` says it needs a page until one is selected. [README, test: tests/pages_view.rs]
-- [ ] `n` in Pages asks for a title, runs `rpt page add --title …`, and selects the new page. [README, config, test: tests/pages_view.rs]
-- [ ] `d` in Pages asks `remove <id> <title>? y/n` before `rpt page remove --yes --cleanup --if-rev <rev>`, which also removes the page from `rpt.yaml`'s page lists. [README, config]
+- [ ] `n` in Pages asks for a title, runs `report page add --title …`, and selects the new page. [README, config, test: tests/pages_view.rs]
+- [ ] `d` in Pages asks `remove <id> <title>? y/n` before `report page remove --yes --cleanup --if-rev <rev>`, which also removes the page from `report.yaml`'s page lists. [README, config]
 - [ ] `add-evidence` on a page's file copies the chosen file in as that page's evidence. [test: tests/pages_view.rs]
 - [x] Pages with no evidence are not listed in the Evidence view. [test: tests/pages_view.rs]
 
@@ -115,14 +115,14 @@ Sources are marked:
 - [x] Scope is the third view; it lists `scope.csv` rows with their columns, then any scope ID cited by a finding but missing from `scope.csv`. [README, test: tests/scope_view.rs]
 - [x] The right side shows the selected row and the findings on it; a missing ID says which findings cite it. [README, test: tests/scope_view.rs]
 - [x] `e` opens `scope.csv` at the selected row. [README]
-- [x] A run gets `RPT_SCOPE_ID` and `RPT_SCOPE_REV` only after the Scope view has been shown, and only for a real CSV row; a missing ID sets no `RPT_SCOPE_ID`. [README, config, test: tests/scope_view.rs]
+- [x] A run gets `REPORT_SCOPE_ID` and `REPORT_SCOPE_REV` only after the Scope view has been shown, and only for a real CSV row; a missing ID sets no `REPORT_SCOPE_ID`. [README, config, test: tests/scope_view.rs]
 - [x] Rows added by a run appear after it ends, and a selected missing ID stays selected if a later run adds that row. [test: tests/scope_view.rs]
 - [x] A finding that targets the whole row plus a port is shown as both. [test: tests/scope_view.rs]
-- [ ] `n` in Scope asks for host, port and protocol (port and protocol optional) and runs `rpt scope add`. [README, config]
-- [ ] `d` in Scope asks first, naming the findings that cite the row, then runs `rpt scope remove --yes --force --if-rev <rev>`. [README, config]
+- [ ] `n` in Scope asks for host, port and protocol (port and protocol optional) and runs `report scope add`. [README, config]
+- [ ] `d` in Scope asks first, naming the findings that cite the row, then runs `report scope remove --yes --force --if-rev <rev>`. [README, config]
 - [x] Removing a missing scope ID says there is no row to remove. [test: tests/write_actions.rs]
 - [x] The selected scope row's rev is passed to runs. [test: tests/write_actions.rs]
-- [x] Scope target values are read as a scope ID followed by where inside it; a target rpt would flag is still listed. [test: tests/rpt_client.rs]
+- [x] Scope target values are read as a scope ID followed by where inside it; a target report would flag is still listed. [test: tests/report_client.rs]
 
 ## 6. Evidence view
 
@@ -135,10 +135,10 @@ Sources are marked:
 - [x] `enter` expands the selected evidence file. [test: tests/evidence_view.rs]
 - [x] `e` edits a text evidence file; on an image it is refused as not a text file. [README, test: tests/evidence_view.rs]
 - [x] Looking at Evidence leaves the Findings view's selection untouched. [test: tests/evidence_view.rs]
-- [x] A run started in Evidence gets `RPT_EVIDENCE_FILE` (absolute) and the file's finding as `RPT_FINDING_*`, or its page as `RPT_PAGE_*`, and neither for an orphan. [README, config, test: tests/evidence_view.rs]
+- [x] A run started in Evidence gets `REPORT_EVIDENCE_FILE` (absolute) and the file's finding as `REPORT_FINDING_*`, or its page as `REPORT_PAGE_*`, and neither for an orphan. [README, config, test: tests/evidence_view.rs]
 - [ ] `a` adds a file to the selected file's finding or page; on an orphan it says a finding or page is needed and opens no form. [README, config, test: tests/pages_view.rs]
-- [ ] `P` prunes orphan evidence after asking with the number of orphans, using `rpt evidence prune --yes`. [README, config]
-- [x] rpt-tui decides the image protocol from the environment and never queries the terminal; `reload-config` applies an `images` change. [config]
+- [ ] `P` prunes orphan evidence after asking with the number of orphans, using `report evidence prune --yes`. [README, config]
+- [x] report-tui decides the image protocol from the environment and never queries the terminal; `reload-config` applies an `images` change. [config]
 - [x] Image protocols: `auto` uses kitty in kitty/Ghostty and iTerm2 in iTerm2/WezTerm; explicit `kitty`, `sixel` or `iterm2` is honoured; `off` shows captions only. [config]
 - [x] Without a pixel size, inside tmux/screen, or inside a run pane, only the caption is shown; images are hidden while a popup/toast is open and a sixel/iTerm2 image asks for a full redraw when it changes. [config, test: tests/evidence_images.rs]
 - [x] A wrapped caption pushes the image down rather than covering it, and an image ready under a popup waits for it to close. [test: tests/evidence_images.rs]
@@ -147,11 +147,11 @@ Sources are marked:
 ## 7. Runs, terminal hosting and transcripts
 
 - [x] Each run is a real terminal (PTY) in a pane, can go full screen, and keeps its transcript. [README]
-- [x] Runs start in the report folder, with `RPT_REPORT_DIR` and the selected finding/problem/page/scope/evidence variables and `RUN_TMP`. [README, config]
+- [x] Runs start in the report folder, with `REPORT_REPORT_DIR` and the selected finding/problem/page/scope/evidence variables and `RUN_TMP`. [README, config]
 - [x] Only the selected kind's variables are set: a finding sets no problem variables and the reverse. [config]
-- [x] Selection variables inherited by rpt-tui itself do not reach its runs; rpt-tui sets its own values or omits them. [test: tests/inherited_selection.rs]
-- [x] Every run gets the selected finding's ID, absolute file and line, and `RPT_FINDING_REV`; the selected problem gets file/line (no line when absent); the selected page and scope row get their IDs/files/lines/revs once shown. [README, config]
-- [x] `RPT_EVIDENCE_FILE` is absolute, unset for a reference outside the report, and a run started in Evidence gets the owning finding/page instead of the Findings/Pages selection. [README, config]
+- [x] Selection variables inherited by report-tui itself do not reach its runs; report-tui sets its own values or omits them. [test: tests/inherited_selection.rs]
+- [x] Every run gets the selected finding's ID, absolute file and line, and `REPORT_FINDING_REV`; the selected problem gets file/line (no line when absent); the selected page and scope row get their IDs/files/lines/revs once shown. [README, config]
+- [x] `REPORT_EVIDENCE_FILE` is absolute, unset for a reference outside the report, and a run started in Evidence gets the owning finding/page instead of the Findings/Pages selection. [README, config]
 - [x] `RUN_TMP` is a scratch folder for the run and is deleted when the run ends. [README, config, test: tests/chain_run.rs]
 - [x] A new run gets the keys straight away, so a plugin's menu works at once. [README]
 - [x] While a run has the keys, only `leave_run` (`ctrl-g`) and `toggle_takeover` (`ctrl-t`) are caught; every other key goes to the run. [config]
@@ -183,34 +183,34 @@ Sources are marked:
 ## 8. Command palette
 
 - [x] `/` or `ctrl-p` opens the palette; `esc` on the list closes it, while `esc` on an argument line goes back to the list with the query kept and a second `esc` closes the palette. [README, test: tests/palette_ui.rs]
-- [x] The palette lists chains, rpt plugins, rpt built-ins, and rpt-tui's own actions. [README]
+- [x] The palette lists chains, report plugins, report built-ins, and report-tui's own actions. [README]
 - [x] With an empty query it lists recently used commands first, then the groups. [README, test: tests/palette_rank.rs]
 - [x] While plugins load, the plugins group shows a loading row; when loading fails a toast says why and there are no plugin rows. [test: tests/palette_ui.rs, tests/palette_rank.rs]
-- [x] rpt rows come from `rpt help` with rpt's own summary and usage. [test: tests/palette_ui.rs]
-- [x] `new`, `ls`, `help`, `completion` and forms that read records from stdin are not offered as rpt rows. [README, test: tests/palette_ui.rs]
+- [x] report rows come from `report help` with report's own summary and usage. [test: tests/palette_ui.rs]
+- [x] `new`, `ls`, `help`, `completion` and forms that read records from stdin are not offered as report rows. [README, test: tests/palette_ui.rs]
 - [x] A noun command (`finding`, `scope`, `page`, `evidence`, `config`) is one folded row; `enter`/`→` unfolds it, `←` folds it, and typing searches every action (`fset` finds `finding set`). [README, test: tests/palette_ui.rs]
-- [x] Choosing a plugin or rpt action opens an argument line under its usage; the line starts empty unless the usage has a hint, and says `ctrl-f` picks a file. [README, test: tests/palette_ui.rs, tests/paste_ui.rs]
+- [x] Choosing a plugin or report action opens an argument line under its usage; the line starts empty unless the usage has a hint, and says `ctrl-f` picks a file. [README, test: tests/palette_ui.rs, tests/paste_ui.rs]
 - [x] `enter` on an untouched argument line runs the command bare; a command whose usage takes no placeholder runs at once. [test: tests/palette_ui.rs]
 - [x] `ctrl-f` inserts a shell-quoted file path, using fzf when installed. [README, test: tests/file_picker.rs]
 - [x] Pasting works in the palette, argument lines and forms; a pasted line break becomes a space and never runs the line. [README, test: tests/paste_ui.rs]
 - [x] Typing filters and ranks matches case-insensitively: name, letters in order, summary, then kind; ties go to the most recent. [test: tests/palette_rank.rs]
 - [x] Typing a kind name lists that kind. [test: tests/palette_rank.rs]
 - [x] A command used this session moves to the top of Recent and stays in its group when unfolded. [test: tests/palette_ui.rs, tests/palette_rank.rs]
-- [x] A plugin that a built-in shadows is left out. [test: tests/rpt_client.rs]
-- [x] `v` runs `rpt validate` in the pane; built-in chains run from the palette with their keys shown. [README, test: tests/palette_ui.rs]
-- [x] `plugin-settings` asks which plugin, listing ones with settings first then the other installed ones, and with neither settings nor plugins says so; it opens `rpt.yaml` at the chosen plugin's `x-<plugin>` section through the editor, starts a missing section through `rpt config set`, and a changed `rpt.yaml` or a failure says why and opens nothing. [README, test: tests/palette_ui.rs, tests/binary_pty.rs]
+- [x] A plugin that a built-in shadows is left out. [test: tests/report_client.rs]
+- [x] `v` runs `report validate` in the pane; built-in chains run from the palette with their keys shown. [README, test: tests/palette_ui.rs]
+- [x] `plugin-settings` asks which plugin, listing ones with settings first then the other installed ones, and with neither settings nor plugins says so; it opens `report.yaml` at the chosen plugin's `x-<plugin>` section through the editor, starts a missing section through `report config set`, and a changed `report.yaml` or a failure says why and opens nothing. [README, test: tests/palette_ui.rs, tests/binary_pty.rs]
 - [x] After a write action the report refreshes and the palette/help reflects the change. [README, test: tests/palette_ui.rs]
-- [x] When `rpt help` fails, a toast says why and there are no rpt rows or chain-name checks against rpt commands. [test: tests/palette_ui.rs]
+- [x] When `report help` fails, a toast says why and there are no report rows or chain-name checks against report commands. [test: tests/palette_ui.rs]
 
 ## 9. Chains
 
 - [x] `chains:` holds commands keyed by name, in palette order; names are lowercase letters, digits and hyphens. [config]
-- [x] A chain name may not be an rpt built-in or a plugin name; a clash is left out with a toast once rpt lists them, and an included chain is also dropped when it matches a built-in. [config, test: tests/chain_includes.rs]
+- [x] A chain name may not be an report built-in or a plugin name; a clash is left out with a toast once report lists them, and an included chain is also dropped when it matches a built-in. [config, test: tests/chain_includes.rs]
 - [x] A chain's keys are `steps`, `description`, `key`, `params`, `needs`, `ephemeral`, `display`, `takeover` and `notify`; steps is required and unknown keys break only that chain. [config]
 - [x] Each step is a shell string or a map `{ run: <line>, allow_failure: true }`. [config, test: tests/config_rules.rs]
 - [x] Steps are shell lines run by `bash -o pipefail -c` in the report folder, in order, in one terminal; a single step has no header, multiple steps get `── step N/M: <line>`. [config, test: tests/chain_run.rs]
 - [x] The chain stops at the first failing step and is marked `✘ step N: <code>`; `allow_failure: true` prints `── step N/M failed (<code>), continuing` and continues. [config, test: tests/chain_run.rs]
-- [x] `rpt` in a step is the rpt rpt-tui itself uses. [config]
+- [x] `report` in a step is the report report-tui itself uses. [config]
 - [x] Parameters reach the steps as environment variables; `RUN_TMP` is a fresh scratch folder deleted at the end; step lines are shown and run exactly as written. [config, test: tests/chain_run.rs]
 - [x] `needs: finding`, `problem`, `page` or `any` blocks the chain with a message when that selection is absent; its palette row is greyed out and its hotkey says why. [config, test: tests/keys_ui.rs]
 - [x] `ephemeral: true` hides the run when it ends, keeps no history, and returns focus to where it was. [config, test: tests/chains_ui.rs, tests/keys_ui.rs]
@@ -224,7 +224,7 @@ Sources are marked:
 - [x] An included chain's clashing, invalid or non-parseable hotkey is dropped with a toast and no key-guide fix. [config, test: tests/chain_includes.rs]
 - [x] `reload-config` and a run that changes a `chains.d` file re-read the includes. [config, test: tests/chain_includes.rs]
 - [x] Only `config.yaml` can replace the built-in `edit`. [config, test: tests/chain_includes.rs]
-- [x] rpt-tui has ten built-in chains: `edit` and nine write chains (`new-finding`, `set-severity`, `remove-finding`, `new-page`, `remove-page`, `add-scope`, `remove-scope`, `add-evidence`, `prune-evidence`). [config]
+- [x] report-tui has ten built-in chains: `edit` and nine write chains (`new-finding`, `set-severity`, `remove-finding`, `new-page`, `remove-page`, `add-scope`, `remove-scope`, `add-evidence`, `prune-evidence`). [config]
 - [x] Built-in write chain details and prompts match the table in `docs/config.md`; each is in the palette with its key. [config]
 - [x] A user chain with a built-in's name replaces it, keeps its view key, and its own `key:` also works; a replacing chain may take the built-in's view key. [config, test: tests/write_actions.rs]
 - [x] The built-in `edit` and replaceable-chain behaviour on `e` match the config documentation. [config]
@@ -253,14 +253,14 @@ Sources are marked:
 
 ## 11. Configuration and reloading
 
-- [x] The config lives at `$XDG_CONFIG_HOME/rpt-tui/config.yaml`, else `~/.config/rpt-tui/config.yaml`; a missing file means defaults. [config]
+- [x] The config lives at `$XDG_CONFIG_HOME/report-tui/config.yaml`, else `~/.config/report-tui/config.yaml`; a missing file means defaults. [config]
 - [x] Every key is optional and a mistake never stops startup: it shows a toast, uses the default for that setting, and leaves a broken chain out of the palette until fixed. [config]
 - [x] There is one error per unparseable file; unknown top-level keys are errors but the rest loads; unknown chain keys break only that chain; a config that is not a map is one error. [test: tests/config_rules.rs]
 - [x] YAML 1.2 booleans apply: only `true`/`false` are booleans; `yes`/`no` are words. [config, test: tests/config_rules.rs]
 - [x] `file_picker` must be a command line; `display`, `takeover`, `needs`, `images` and history/notify limits take only their documented values. [test: tests/config_rules.rs]
 - [x] Config is read again when a run ends and `config.yaml`, `chains.d` or a theme file changed, or when `reload-config` is chosen; files are never watched. [config]
-- [x] A reload brings in the theme, chains, keys, `file_picker`, `notify`, `images`, `checkers` and rpt plugins; live runs are left alone; `history:` changes wait for the next start with a toast. [config]
-- [x] rpt-tui itself edits `config.yaml` only in the theme picker and key guide; each edit touches only the needed line and keeps comments, and the first edit copies the file to `config.yaml.bak`. [config]
+- [x] A reload brings in the theme, chains, keys, `file_picker`, `notify`, `images`, `checkers` and report plugins; live runs are left alone; `history:` changes wait for the next start with a toast. [config]
+- [x] report-tui itself edits `config.yaml` only in the theme picker and key guide; each edit touches only the needed line and keeps comments, and the first edit copies the file to `config.yaml.bak`. [config]
 - [x] If the file cannot be edited safely, it is left alone; the change lasts for the session and a toast gives the line to add. [config]
 - [x] The whole config examples in `README.md` and `docs/config.md` load cleanly. [test: tests/docs_examples.rs]
 - [x] All settings read by other parts of the TUI load without errors with their documented defaults. [test: tests/config_rules.rs]
@@ -302,7 +302,7 @@ Sources are marked:
 
 ## 14. History
 
-- [x] Runs are kept between sessions per report, outside the report folder, under `history.dir` (default `$XDG_STATE_HOME/rpt-tui`, else `~/.local/state/rpt-tui`); a leading `~/` means home. [config]
+- [x] Runs are kept between sessions per report, outside the report folder, under `history.dir` (default `$XDG_STATE_HOME/report-tui`, else `~/.local/state/report-tui`); a leading `~/` means home. [config]
 - [x] A saved run keeps its command, values, times, exit status and coloured output; a later session reads it back; a run that cannot be read is skipped, counted, and kept. [test: tests/history_store.rs]
 - [x] Each report has its own history named after its folder; runs are listed newest first; a finished run is dimmed after a restart. [test: tests/history_store.rs, tests/history_ui.rs]
 - [x] Pruning keeps the newest `max_runs` runs younger than `max_days`, at startup and after each save; the defaults are `max_runs: 200`, `max_days: 30` and `max_transcript_mib: 10`. [config, test: tests/history_store.rs]
@@ -313,7 +313,7 @@ Sources are marked:
 - [x] `export-transcript` saves the selected run's output as plain text; it asks before overwriting, refuses a path inside the report, and says so with no run selected. [test: tests/history_ui.rs]
 - [x] Pruning after a save keeps the taken-over run taken over. [test: tests/history_ui.rs]
 - [x] With neither `HOME` nor `XDG_STATE_HOME`, history is off and a toast says so. [config]
-- [x] A completed run is still listed when rpt-tui starts again. [test: tests/binary_pty.rs]
+- [x] A completed run is still listed when report-tui starts again. [test: tests/binary_pty.rs]
 
 ## 15. Notifications
 
@@ -326,16 +326,16 @@ Sources are marked:
 - [x] A run in view notifies only while the terminal is unfocused. [test: tests/notify_ui.rs]
 - [x] During raw takeover, notifications and toast time wait for takeover to end. [test: tests/notify_ui.rs]
 - [x] `notify.command` runs through `bash -c` in the background, never as a run; its output is discarded and a failure produces a toast. [config]
-- [x] The command gets `RUN_NAME`, `RUN_STATUS` (`ok`/`failed`), `RUN_EXIT` (exit code or 128+signal), `RUN_DURATION` in whole seconds, and `RPT_REPORT_DIR`. [config, test: tests/notify_rules.rs]
+- [x] The command gets `RUN_NAME`, `RUN_STATUS` (`ok`/`failed`), `RUN_EXIT` (exit code or 128+signal), `RUN_DURATION` in whole seconds, and `REPORT_REPORT_DIR`. [config, test: tests/notify_rules.rs]
 - [x] The message says how the run went; the command replaces the desktop notification. [config, test: tests/notify_rules.rs, tests/notify_ui.rs]
-- [x] Inside tmux, notifications need `set -g allow-passthrough on`; rpt-tui does not change tmux settings itself. [config]
+- [x] Inside tmux, notifications need `set -g allow-passthrough on`; report-tui does not change tmux settings itself. [config]
 
 ## 16. Copying and mouse
 
 - [x] `y` copies the selected item's clean text and `Y` its reference: Findings/Pages the file then ID; Problems `path:line: level rule: message` then `path:line`; Scope the CSV line then ID (missing ID: the ID); Evidence a text file's contents else path, then absolute path; Runs plain output then label. [README, test: tests/copy_ui.rs]
 - [x] Copying uses OSC 52 and supports up to 1 MiB at once; longer transcripts are saved with `export-transcript`. [README]
 - [x] OSC 52 base64 padding and the clipboard escape match the standard. [test: src/ui/copy.rs]
-- [x] The terminal's own mouse selection works in rpt-tui; the mouse goes to a run only while that run has the keys and asked for the mouse, so the terminal selects elsewhere. [README, test: tests/copy_ui.rs]
+- [x] The terminal's own mouse selection works in report-tui; the mouse goes to a run only while that run has the keys and asked for the mouse, so the terminal selects elsewhere. [README, test: tests/copy_ui.rs]
 - [x] Terminal selection is whole rows, so the right preview must be expanded to copy only its text; block selection remains the user's terminal feature. [README]
 
 ## 17. Editor
@@ -348,29 +348,29 @@ Sources are marked:
 
 ## 18. Checkers
 
-- [x] `c` in Findings runs checker plugins: plugins whose `--describe` has `roles: ["checker"]`, except `validate`. [README, config, test: tests/rpt_client.rs]
-- [x] Each checker runs in the background as `rpt <name>` with no selection; its `problem` records join Problems named `<checker>/<rule>`, and a rule already named after the checker is not doubled. [config, test: tests/checker_problems.rs, tests/rpt_client.rs]
+- [x] `c` in Findings runs checker plugins: plugins whose `--describe` has `roles: ["checker"]`, except `validate`. [README, config, test: tests/report_client.rs]
+- [x] Each checker runs in the background as `report <name>` with no selection; its `problem` records join Problems named `<checker>/<rule>`, and a rule already named after the checker is not doubled. [config, test: tests/checker_problems.rs, tests/report_client.rs]
 - [x] `checkers:` limits the set; a name that is not a checker gets a toast once plugins are listed; an empty list is a config error. [config, test: tests/checker_problems.rs]
 - [x] Checker problems stay until the next `c`; a refresh after a run never runs checkers. [config, test: tests/checker_problems.rs]
 - [x] A problem whose file changed after the check is dimmed and says why; a problem whose file is gone is stale; old problems from a checker that failed at the next `c` stay, dimmed as stale; a checker left out of `checkers:` is forgotten at the next `c`. [config, test: tests/checker_problems.rs]
 - [x] A checker that fails (exit 2+, cannot start, or still runs after five minutes) gets a toast with the first line of its error output; non-record lines are skipped with a toast while the rest are kept. [config, test: tests/checker_problems.rs]
 - [x] With no checker plugins, `c` says how a plugin becomes one. [test: tests/checker_problems.rs]
 
-## 19. Report data, rpt interoperability and compatibility
+## 19. Report data, report interoperability and compatibility
 
-- [x] Findings come back in rpt's order with unknown record members preserved; problems are a result even when validate exits 1; rpt exit 2 is an error carrying its message; a missing binary is a spawn error. [test: tests/rpt_client.rs]
-- [x] `find_on_path` finds rpt and skips relative entries; without it, none. [test: tests/rpt_client.rs]
-- [x] The report config gives severity levels most severe first and its rev; custom levels are followed. [test: tests/rpt_client.rs]
-- [x] The report config gives the fixed sections with the report's headings, then required custom sections. [test: tests/rpt_client.rs]
-- [x] `rpt help` supplies built-ins with summary, usage and roles; a plugin a built-in shadows is left out. [test: tests/rpt_client.rs]
-- [x] `rpt ls` finds reports under a folder, including one with a broken config, and gives up on one that takes too long. [test: tests/rpt_client.rs]
-- [x] An rpt before record schema 3 is too old whatever its version string says. [test: tests/rpt_client.rs]
-- [x] Scope rows come back with their columns and lines. [test: tests/rpt_client.rs]
-- [x] A snapshot reads the whole report including its pages. [test: tests/rpt_client.rs]
-- [x] Problems a `get` reports join validate's problems once; an rpt exiting 3 is asked once more. [test: tests/rpt_client.rs]
-- [x] A plugin's settings start as an empty section unless `rpt.yaml` changed since its rev. [test: tests/rpt_client.rs]
-- [x] The PATH given to runs puts this rpt first. [test: tests/rpt_client.rs]
-- [x] The version record is read for its record schema and format; a plugin description is read from `--describe`. [test: tests/rpt_client.rs]
+- [x] Findings come back in report's order with unknown record members preserved; problems are a result even when validate exits 1; report exit 2 is an error carrying its message; a missing binary is a spawn error. [test: tests/report_client.rs]
+- [x] `find_on_path` finds report and skips relative entries; without it, none. [test: tests/report_client.rs]
+- [x] The report config gives severity levels most severe first and its rev; custom levels are followed. [test: tests/report_client.rs]
+- [x] The report config gives the fixed sections with the report's headings, then required custom sections. [test: tests/report_client.rs]
+- [x] `report help` supplies built-ins with summary, usage and roles; a plugin a built-in shadows is left out. [test: tests/report_client.rs]
+- [x] `report ls` finds reports under a folder, including one with a broken config, and gives up on one that takes too long. [test: tests/report_client.rs]
+- [x] An report before record schema 3 is too old whatever its version string says. [test: tests/report_client.rs]
+- [x] Scope rows come back with their columns and lines. [test: tests/report_client.rs]
+- [x] A snapshot reads the whole report including its pages. [test: tests/report_client.rs]
+- [x] Problems a `get` reports join validate's problems once; an report exiting 3 is asked once more. [test: tests/report_client.rs]
+- [x] A plugin's settings start as an empty section unless `report.yaml` changed since its rev. [test: tests/report_client.rs]
+- [x] The PATH given to runs puts this report first. [test: tests/report_client.rs]
+- [x] The version record is read for its record schema and format; a plugin description is read from `--describe`. [test: tests/report_client.rs]
 - [x] The `--describe` answer is one line of JSON and has no `input`/`output` for this TUI. [test: tests/startup.rs]
 
 ## Appendix: test-suite checklist (499 tests)
@@ -383,7 +383,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/binary_pty.rs`
 
-> rpt-tui itself in a PTY, hosted by our own run host: what a real terminal would see.
+> report-tui itself in a PTY, hosted by our own run host: what a real terminal would see.
 
 - [x] `tests/binary_pty.rs::a_plugin_from_the_palette_opens_in_the_pane_and_quitting_restores_the_terminal`
 - [x] `tests/binary_pty.rs::e_edits_the_selected_finding_in_raw_takeover_which_tees_the_child_and_cleans_up_after_it`
@@ -554,7 +554,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/evidence_images.rs`
 
-> Evidence images through a graphics protocol, when the app has a picker (rpt-tui sets one up from the terminal it runs in; tests never do unless they ask, so they get the caption).
+> Evidence images through a graphics protocol, when the app has a picker (report-tui sets one up from the terminal it runs in; tests never do unless they ask, so they get the caption).
 
 - [x] `tests/evidence_images.rs::without_a_picker_an_image_gets_the_caption_only`
 - [x] `tests/evidence_images.rs::with_kitty_the_image_is_drawn_below_the_caption_once_loaded`
@@ -566,7 +566,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/evidence_view.rs`
 
-> The Evidence view (`3`): the findings' evidence files from `rpt evidence get --orphans`, under their finding, missing ones marked, then the orphans; the selected file's details.
+> The Evidence view (`3`): the findings' evidence files from `report evidence get --orphans`, under their finding, missing ones marked, then the orphans; the selected file's details.
 
 - [x] `tests/evidence_view.rs::files_are_listed_under_their_finding_then_the_orphans`
 - [x] `tests/evidence_view.rs::a_page_s_evidence_is_not_an_orphan`
@@ -672,7 +672,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/inherited_selection.rs`
 
-> Selection variables rpt-tui itself inherited (started from a run, say) never reach its runs. Alone in its binary: it sets the process environment.
+> Selection variables report-tui itself inherited (started from a run, say) never reach its runs. Alone in its binary: it sets the process environment.
 
 - [x] `tests/inherited_selection.rs::a_selection_variable_rpt_tui_inherited_does_not_reach_a_run`
 
@@ -755,7 +755,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/markdown_preview.rs`
 
-> The finding and page previews render their markdown, keeping the `##` headings rpt-tui tracks for `e`.
+> The finding and page previews render their markdown, keeping the `##` headings report-tui tracks for `e`.
 
 - [x] `tests/markdown_preview.rs::a_findings_section_shows_its_markdown_rendered`
 - [x] `tests/markdown_preview.rs::an_image_link_shows_as_its_caption_and_file`
@@ -838,7 +838,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 - [x] `tests/palette_ui.rs::a_tui_action_runs_from_the_palette`
 - [x] `tests/palette_ui.rs::a_command_used_this_session_is_listed_first_under_recent`
 - [x] `tests/palette_ui.rs::v_runs_validate_in_the_pane`
-- [x] `tests/palette_ui.rs::rpt_rows_come_from_rpt_help_with_rpt_s_own_summary`
+- [x] `tests/palette_ui.rs::report_rows_come_from_rpt_help_with_rpt_s_own_summary`
 - [x] `tests/palette_ui.rs::a_noun_is_offered_as_its_actions_not_as_itself`
 - [x] `tests/palette_ui.rs::new_ls_help_completion_and_stdin_only_forms_are_not_offered_as_rpt_rows`
 - [x] `tests/palette_ui.rs::a_command_whose_usage_takes_no_placeholder_runs_at_once`
@@ -846,13 +846,13 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 - [x] `tests/palette_ui.rs::rows_follow_any_usage_rpt_gives_a_built_in`
 - [x] `tests/palette_ui.rs::plugin_settings_offers_the_plugins_with_settings_first_then_the_other_installed_ones`
 - [x] `tests/palette_ui.rs::plugin_settings_with_no_plugins_and_no_settings_says_so`
-- [x] `tests/palette_ui.rs::rpt_s_commands_are_folded_to_one_row_each_listing_their_actions`
+- [x] `tests/palette_ui.rs::report_s_commands_are_folded_to_one_row_each_listing_their_actions`
 - [x] `tests/palette_ui.rs::enter_unfolds_a_command_and_its_action_opens_the_argument_line`
 - [x] `tests/palette_ui.rs::left_folds_the_command_again_from_any_of_its_actions`
 
 ### `tests/paste_ui.rs`
 
-> Pasting into rpt-tui's own text boxes: the palette, argument lines, forms and the file list.
+> Pasting into report-tui's own text boxes: the palette, argument lines, forms and the file list.
 
 - [x] `tests/paste_ui.rs::a_paste_goes_into_the_argument_line_and_runs_with_it`
 - [x] `tests/paste_ui.rs::a_pasted_line_break_becomes_a_space_and_never_runs_the_line`
@@ -875,44 +875,44 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/report_root.rs`
 
-> Finding the report: rpt itself answers, through `rpt ls --current --json`.
+> Finding the report: report itself answers, through `report ls --current --json`.
 
 - [x] `tests/report_root.rs::finds_the_nearest_report_above_a_subfolder`
-- [x] `tests/report_root.rs::rpt_report_dir_wins_over_the_current_folder`
+- [x] `tests/report_root.rs::report_report_dir_wins_over_the_current_folder`
 - [x] `tests/report_root.rs::no_report_anywhere_above_is_none`
-- [x] `tests/report_root.rs::rpt_report_dir_without_rpt_yaml_is_none`
+- [x] `tests/report_root.rs::report_report_dir_without_rpt_yaml_is_none`
 - [x] `tests/report_root.rs::an_rpt_that_fails_otherwise_is_an_error_with_its_message`
 - [x] `tests/report_root.rs::no_report_carries_rpts_reason`
 - [x] `tests/report_root.rs::a_stuck_rpt_is_stopped_at_the_deadline`
 
-### `tests/rpt_client.rs`
+### `tests/report_client.rs`
 
-- [x] `tests/rpt_client.rs::version_reports_record_schema_and_format`
-- [x] `tests/rpt_client.rs::findings_come_back_in_rpt_order_with_unknown_members_kept`
-- [x] `tests/rpt_client.rs::problems_are_a_result_even_though_validate_exits_1`
-- [x] `tests/rpt_client.rs::rpt_exiting_2_is_an_error_carrying_its_message`
-- [x] `tests/rpt_client.rs::a_missing_rpt_binary_is_a_spawn_error`
-- [x] `tests/rpt_client.rs::find_on_path_finds_rpt_and_skips_relative_entries`
-- [x] `tests/rpt_client.rs::find_on_path_is_none_without_rpt`
-- [x] `tests/rpt_client.rs::the_config_gives_the_levels_most_severe_first_and_its_rev`
-- [x] `tests/rpt_client.rs::the_config_follows_a_report_s_custom_levels`
-- [x] `tests/rpt_client.rs::plugins_come_from_rpt_help_with_their_describe_answers`
-- [x] `tests/rpt_client.rs::a_plugin_a_built_in_shadows_is_left_out`
-- [x] `tests/rpt_client.rs::the_path_runs_get_puts_this_rpt_first`
-- [x] `tests/rpt_client.rs::the_config_gives_the_fixed_sections_with_the_report_s_headings_then_required_custom_ones`
-- [x] `tests/rpt_client.rs::rpt_help_lists_rpt_s_built_ins_with_their_summary_usage_and_roles`
-- [x] `tests/rpt_client.rs::list_reports_finds_the_reports_under_a_folder_even_one_whose_config_is_broken`
-- [x] `tests/rpt_client.rs::list_reports_gives_up_on_an_rpt_that_takes_too_long`
-- [x] `tests/rpt_client.rs::an_rpt_before_record_schema_3_is_too_old_whatever_its_version_says`
-- [x] `tests/rpt_client.rs::a_target_reads_as_its_scope_id_then_where_inside_it`
-- [x] `tests/rpt_client.rs::a_finding_with_a_target_rpt_would_flag_is_still_listed`
-- [x] `tests/rpt_client.rs::scope_rows_come_back_with_their_columns_and_lines`
-- [x] `tests/rpt_client.rs::a_snapshot_reads_the_whole_report_with_its_pages`
-- [x] `tests/rpt_client.rs::problems_a_get_reports_join_validate_s_once`
-- [x] `tests/rpt_client.rs::an_rpt_exiting_3_is_asked_once_more`
-- [x] `tests/rpt_client.rs::checkers_are_the_built_ins_and_plugins_with_the_role_but_never_validate`
-- [x] `tests/rpt_client.rs::a_plugin_s_settings_start_as_an_empty_section_unless_rpt_yaml_changed_since_its_rev`
-- [x] `tests/rpt_client.rs::a_checker_s_rule_is_named_after_it_once_even_when_it_already_names_itself`
+- [x] `tests/report_client.rs::version_reports_record_schema_and_format`
+- [x] `tests/report_client.rs::findings_come_back_in_rpt_order_with_unknown_members_kept`
+- [x] `tests/report_client.rs::problems_are_a_result_even_though_validate_exits_1`
+- [x] `tests/report_client.rs::report_exiting_2_is_an_error_carrying_its_message`
+- [x] `tests/report_client.rs::a_missing_rpt_binary_is_a_spawn_error`
+- [x] `tests/report_client.rs::find_on_path_finds_rpt_and_skips_relative_entries`
+- [x] `tests/report_client.rs::find_on_path_is_none_without_rpt`
+- [x] `tests/report_client.rs::the_config_gives_the_levels_most_severe_first_and_its_rev`
+- [x] `tests/report_client.rs::the_config_follows_a_report_s_custom_levels`
+- [x] `tests/report_client.rs::plugins_come_from_rpt_help_with_their_describe_answers`
+- [x] `tests/report_client.rs::a_plugin_a_built_in_shadows_is_left_out`
+- [x] `tests/report_client.rs::the_path_runs_get_puts_this_rpt_first`
+- [x] `tests/report_client.rs::the_config_gives_the_fixed_sections_with_the_report_s_headings_then_required_custom_ones`
+- [x] `tests/report_client.rs::report_help_lists_rpt_s_built_ins_with_their_summary_usage_and_roles`
+- [x] `tests/report_client.rs::list_reports_finds_the_reports_under_a_folder_even_one_whose_config_is_broken`
+- [x] `tests/report_client.rs::list_reports_gives_up_on_an_rpt_that_takes_too_long`
+- [x] `tests/report_client.rs::an_rpt_before_record_schema_3_is_too_old_whatever_its_version_says`
+- [x] `tests/report_client.rs::a_target_reads_as_its_scope_id_then_where_inside_it`
+- [x] `tests/report_client.rs::a_finding_with_a_target_rpt_would_flag_is_still_listed`
+- [x] `tests/report_client.rs::scope_rows_come_back_with_their_columns_and_lines`
+- [x] `tests/report_client.rs::a_snapshot_reads_the_whole_report_with_its_pages`
+- [x] `tests/report_client.rs::problems_a_get_reports_join_validate_s_once`
+- [x] `tests/report_client.rs::an_rpt_exiting_3_is_asked_once_more`
+- [x] `tests/report_client.rs::checkers_are_the_built_ins_and_plugins_with_the_role_but_never_validate`
+- [x] `tests/report_client.rs::a_plugin_s_settings_start_as_an_empty_section_unless_rpt_yaml_changed_since_its_rev`
+- [x] `tests/report_client.rs::a_checker_s_rule_is_named_after_it_once_even_when_it_already_names_itself`
 
 ### `tests/run_host.rs`
 
@@ -968,7 +968,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/scope_view.rs`
 
-> The Scope view (`2`): scope.csv's rows through `rpt scope`, IDs findings cite but scope.csv lacks, and what the selected row is to the findings.
+> The Scope view (`2`): scope.csv's rows through `report scope`, IDs findings cite but scope.csv lacks, and what the selected row is to the findings.
 
 - [x] `tests/scope_view.rs::the_scope_panel_lists_the_rows_with_their_columns_then_the_missing_ids`
 - [x] `tests/scope_view.rs::the_right_side_shows_the_selected_row_and_the_findings_on_it`
@@ -983,7 +983,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/section_jump.rs`
 
-> `e` and `RPT_FINDING_LINE` on a finding: the heading line of the section at the top of the expanded, scrolled preview; line 1 otherwise.
+> `e` and `REPORT_FINDING_LINE` on a finding: the heading line of the section at the top of the expanded, scrolled preview; line 1 otherwise.
 
 - [x] `tests/section_jump.rs::an_unscrolled_finding_is_line_1`
 - [x] `tests/section_jump.rs::scrolled_into_the_description_it_is_the_description_heading`
@@ -1058,7 +1058,7 @@ same list as `path<TAB>test_name` for `scripts/check.sh`.
 
 ### `tests/write_actions.rs`
 
-> The views' write actions: built-in chains on view keys (`n`/`s`/`d` in Findings, `n`/`d` in Scope, `a`/`P` in Evidence) that run rpt's write commands, each replaceable by a chain of the same name.
+> The views' write actions: built-in chains on view keys (`n`/`s`/`d` in Findings, `n`/`d` in Scope, `a`/`P` in Evidence) that run report's write commands, each replaceable by a chain of the same name.
 
 - [ ] `tests/write_actions.rs::n_in_findings_adds_a_finding_with_a_report_severity_and_selects_it`
 - [x] `tests/write_actions.rs::esc_in_a_form_opened_by_a_key_goes_back_to_the_view`

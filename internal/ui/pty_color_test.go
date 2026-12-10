@@ -14,18 +14,18 @@ import (
 	"time"
 
 	"charm.land/cvt"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
+	"github.com/astr4liteEx/report-tui/internal/report"
 	"github.com/creack/pty"
 )
 
 // TestColorAppHelper is not a test when run normally: the colour tests run
 // this same binary in a PTY with the environment they set.
 func TestColorAppHelper(t *testing.T) {
-	if os.Getenv("RPT_TUI_COLOR_HELPER") != "1" {
+	if os.Getenv("REPORT_TUI_COLOR_HELPER") != "1" {
 		return
 	}
-	root := os.Getenv("RPT_TUI_COLOR_REPORT")
-	bin := report.FindOnPath(os.Getenv("PATH"), "rpt")
+	root := os.Getenv("REPORT_TUI_COLOR_REPORT")
+	bin := report.FindOnPath(os.Getenv("PATH"), "report")
 	if err := Run(root, report.NewClient(bin, root)); err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func runColourPTY(t *testing.T, themeConfig string, noColor bool) {
 	t.Helper()
 	binDir, root := inventedReport(t)
 	cfgHome := t.TempDir()
-	cfgDir := filepath.Join(cfgHome, "rpt-tui")
+	cfgDir := filepath.Join(cfgHome, "report-tui")
 	if err := os.MkdirAll(cfgDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -91,6 +91,10 @@ func runColourPTY(t *testing.T, themeConfig string, noColor bool) {
 	// One reader, raw first: when the emulator shows the text, the captured
 	// bytes are already there. A second reader races the screen check.
 	raw := &lockedBuffer{}
+	// Drain the emulator's terminal-query replies. The helper does not answer
+	// queries through the emulator, and a full reply pipe would block writes
+	// while the test holds the screen lock.
+	go func() { _, _ = io.Copy(io.Discard, emu) }()
 	go func() { _, _ = io.Copy(io.MultiWriter(raw, emu), p) }()
 
 	if s := untilScreen(t, emu, "Invented finding", 10*time.Second); !strings.Contains(s, "Invented finding") {
@@ -122,7 +126,7 @@ func colourEnv(t *testing.T, cfgHome, binDir, root string, noColor bool) []strin
 	drop := map[string]bool{
 		"NO_COLOR": true, "CLICOLOR": true, "CLICOLOR_FORCE": true,
 		"TERM": true, "COLORTERM": true, "TMUX": true, "TMUX_PANE": true,
-		"RPT_REPORT_DIR": true, "XDG_CONFIG_HOME": true, "XDG_STATE_HOME": true,
+		"REPORT_REPORT_DIR": true, "XDG_CONFIG_HOME": true, "XDG_STATE_HOME": true,
 	}
 	var env []string
 	for _, kv := range os.Environ() {
@@ -135,8 +139,8 @@ func colourEnv(t *testing.T, cfgHome, binDir, root string, noColor bool) []strin
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TERM=xterm-256color",
 		"COLORTERM=truecolor",
-		"RPT_TUI_COLOR_HELPER=1",
-		"RPT_TUI_COLOR_REPORT="+root,
+		"REPORT_TUI_COLOR_HELPER=1",
+		"REPORT_TUI_COLOR_REPORT="+root,
 		"XDG_CONFIG_HOME="+cfgHome,
 		"XDG_STATE_HOME="+t.TempDir(),
 	)
@@ -146,7 +150,7 @@ func colourEnv(t *testing.T, cfgHome, binDir, root string, noColor bool) []strin
 	return env
 }
 
-// inventedReport writes a fake rpt and report root with one finding. Nothing
+// inventedReport writes a fake report and report root with one finding. Nothing
 // in it comes from a real report.
 func inventedReport(t *testing.T) (binDir, root string) {
 	t.Helper()
@@ -170,7 +174,7 @@ case "$*" in
 *) exit 0;;
 esac
 `
-	if err := os.WriteFile(filepath.Join(binDir, "rpt"), []byte(script), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(binDir, "report"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return binDir, root

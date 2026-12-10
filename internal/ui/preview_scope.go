@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/report"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report-tui/internal/report"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 func (a *App) scopePreview() preview {
@@ -32,7 +32,7 @@ func (a *App) scopePreview() preview {
 			}
 		}
 		lines := []string{
-			a.Theme.Error("✘ " + id + " isn't a scope row (not in scope.csv, or a row rpt rejects)"),
+			a.Theme.Error("✘ " + id + " isn't a scope row (not in scope.csv, or a row report rejects)"),
 			"",
 			a.Theme.Accent("Cited by"),
 		}

@@ -4,19 +4,19 @@
      │ type to filter  /                                                                      │     
      │ chains                                                                                 │     
      │   edit  Open the selected finding or problem in your editor  e                         │     
-     │   new-finding  Add a finding (rpt finding add)  n                                      │     
-     │   set-severity  Set the selected finding's severity (rpt finding set)  s               │     
-     │   remove-finding  Remove the selected finding (rpt finding remove)  d                  │     
-     │   new-page  Add a page (rpt page add)  n                                               │     
+     │   new-finding  Add a finding (report finding add)  n                                   │     
+     │   set-severity  Set the selected finding's severity (report finding set)  s            │     
+     │   remove-finding  Remove the selected finding (report finding remove)  d               │     
+     │   new-page  Add a page (report page add)  n                                            │     
      │ remove-page: needs a page                                                              │     
-     │   add-scope  Add a scope row (rpt scope add)  n                                        │     
+     │   add-scope  Add a scope row (report scope add)  n                                     │     
      │ remove-scope: needs a scope row (in the Scope view)                                    │     
-     │   add-evidence  Copy a file in as the selected finding's or page's evidence (rpt evid… │     
-     │   prune-evidence  Delete the evidence files nothing references (rpt evidence prune)  P │     
+     │   add-evidence  Copy a file in as the selected finding's or page's evidence (report e… │     
+     │   prune-evidence  Delete the evidence files nothing references (report evidence prune… │     
      │   jump  Go somewhere  ctrl-j                                                           │     
      │ plugins                                                                                │     
      │   greet  Say hello                                                                     │     
-     │ rpt                                                                                    │     
+     │ report                                                                                 │     
      │   version  Show the version                                                            │     
      │ ▸ finding  <id> [--json]                                                               │     
      │                                                                                        │     

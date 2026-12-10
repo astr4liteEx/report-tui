@@ -11,9 +11,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/run"
+	"github.com/astr4liteEx/report/sdk"
 )
 
 type pickTarget uint8
@@ -237,7 +237,7 @@ func (a *App) startPicker(command string, items []string, target pickTarget, fie
 		return err
 	}
 	script := "{ " + command + "\n} < \"$1\" > \"$2\""
-	argv := []string{"bash", "-c", script, "rpt-tui-pick", list, scratch.Output()}
+	argv := []string{"bash", "-c", script, "report-tui-pick", list, scratch.Output()}
 	focus := a.focus
 	label := "pick a file"
 	if target == pickScope {

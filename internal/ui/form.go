@@ -4,8 +4,8 @@ package ui
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/astr4liteEx/chainkit/tui"
-	"github.com/astr4liteEx/rpt-tui/internal/config"
-	"github.com/astr4liteEx/rpt-tui/internal/run"
+	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
 type formThen uint8
@@ -109,7 +109,7 @@ func (a *App) chooseChain(chain config.Chain, values []tui.KeyValue) {
 		return
 	}
 	if a.Palette == nil {
-		a.Palette = &paletteState{P: tui.Palette{Prefix: "rpt"}, FormAlone: true}
+		a.Palette = &paletteState{P: tui.Palette{Prefix: "report"}, FormAlone: true}
 	}
 	a.Palette.Form = form
 }
@@ -188,13 +188,13 @@ func (a *App) revGuard(chain config.Chain) *revGuard {
 	var vars []string
 	switch chain.Name {
 	case "set-severity", "remove-finding":
-		vars = []string{"RPT_FINDING_ID"}
+		vars = []string{"REPORT_FINDING_ID"}
 	case "remove-page":
-		vars = []string{"RPT_PAGE_ID"}
+		vars = []string{"REPORT_PAGE_ID"}
 	case "add-evidence":
-		vars = []string{"RPT_FINDING_ID", "RPT_PAGE_ID"}
+		vars = []string{"REPORT_FINDING_ID", "REPORT_PAGE_ID"}
 	case "remove-scope":
-		vars = []string{"RPT_SCOPE_ID"}
+		vars = []string{"REPORT_SCOPE_ID"}
 	default:
 		return nil
 	}
@@ -242,7 +242,7 @@ func (a *App) used(id string) {
 	a.Recent = kept
 }
 
-// runLine runs a plugin or rpt command's line as a one-step chain, keeping
+// runLine runs a plugin or report command's line as a one-step chain, keeping
 // the argument text so rerun can open the same line.
 func (a *App) runLine(id, line, argName, args string) {
 	e := a.startSteps(id, line, []config.Step{{Run: line}}, nil, config.Chain{Name: id}, nil)

@@ -1,4 +1,4 @@
-// The report model the views draw: findings and problems in rpt's order,
+// The report model the views draw: findings and problems in report's order,
 // pages in report order, scope rows and their missing IDs, and evidence
 // grouped under its owners.
 package report
@@ -6,14 +6,14 @@ package report
 import (
 	"sort"
 
-	"github.com/astr4liteEx/rpt/sdk"
+	"github.com/astr4liteEx/report/sdk"
 )
 
-// DefaultSeverities is rpt's severity order when the config gives none.
+// DefaultSeverities is report's severity order when the config gives none.
 var DefaultSeverities = []string{"critical", "high", "medium", "low", "info"}
 
 // Section is one finding section: its key and the heading this report gives
-// it, in the order rpt lists it.
+// it, in the order report lists it.
 type Section struct {
 	Key      string
 	Heading  string
@@ -113,7 +113,7 @@ func configSections(c *sdk.Config) []Section {
 	return out
 }
 
-// Load builds the view from one rpt snapshot.
+// Load builds the view from one report snapshot.
 func Load(root string, snap Snapshot) *ReportView {
 	v := &ReportView{
 		Root: root, Findings: snap.Findings, Pages: snap.Pages,
@@ -189,7 +189,7 @@ func reportOrder(pages []sdk.Page, order []string) ([]sdk.Page, int) {
 }
 
 // sortFindings orders findings most severe first by the report's own levels,
-// keeping rpt's order for ties.
+// keeping report's order for ties.
 func (v *ReportView) sortFindings() {
 	sort.SliceStable(v.Findings, func(i, j int) bool {
 		return v.SeverityPosition(string(v.Findings[i].Severity)) < v.SeverityPosition(string(v.Findings[j].Severity))
@@ -323,7 +323,7 @@ func (v *ReportView) FindingsOn(id string) []int {
 }
 
 // OrderedSections gives the finding's sections in reading order: the
-// sections rpt lists, then any other section by name.
+// sections report lists, then any other section by name.
 func (v *ReportView) OrderedSections(f *sdk.Finding) []SectionBody {
 	var out []SectionBody
 	seen := map[string]bool{}
@@ -521,13 +521,13 @@ func evidenceEntry(e sdk.Evidence, owner, kind, title string) EvidenceEntry {
 	return EvidenceEntry{Record: e, Owner: owner, Kind: kind, Title: title, Shown: EvidenceRecordShown(e)}
 }
 
-// Banner warns when rpt writes a schema this TUI does not know.
+// Banner warns when report writes a schema this TUI does not know.
 func (v *ReportView) Banner() string {
 	if v.Version == nil || v.Version.FindingSchema == SchemaVersion {
 		return ""
 	}
-	return "rpt " + v.Version.Version + " writes record schema " +
-		itoa(v.Version.FindingSchema) + "; rpt-tui knows " + itoa(SchemaVersion) +
+	return "report " + v.Version.Version + " writes record schema " +
+		itoa(v.Version.FindingSchema) + "; report-tui knows " + itoa(SchemaVersion) +
 		": some data may not show"
 }
 
