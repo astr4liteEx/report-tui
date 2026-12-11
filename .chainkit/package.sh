@@ -2,9 +2,9 @@
 # Sourced by chainkit's shared release and install scripts.
 # shellcheck disable=SC2034
 package_name=report-tui
-# report-tui versions keep their v prefix; the archive and --version use it.
+# Release archives and the binary use the version without a leading v.
 # shellcheck disable=SC2034
-package_strip_v=0
+package_strip_v=1
 # shellcheck disable=SC2034
 package_version_var=github.com/astr4liteEx/report-tui/internal/buildinfo.BuildVersion
 # shellcheck disable=SC2034
