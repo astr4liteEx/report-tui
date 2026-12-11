@@ -119,7 +119,7 @@ PY
 
 echo "== shellcheck"
 if command -v shellcheck >/dev/null 2>&1; then
-	shellcheck scripts/check.sh
+	shellcheck scripts/check.sh scripts/release.sh scripts/install.sh scripts/test-packaging.sh
 else
 	echo "shellcheck is not installed; skipped"
 fi
@@ -137,3 +137,17 @@ go vet ./...
 
 echo "== tests"
 go test -race -count=1 ./...
+
+echo "== conformance"
+runner=${CHAINKIT_CONFORMANCE:-../chainkit/conformance/conformance.py}
+if [ ! -f "$runner" ]; then
+	echo "chainkit conformance runner not found; set CHAINKIT_CONFORMANCE" >&2
+	exit 2
+fi
+build="$PWD/.tmp"
+mkdir -p "$build"
+go build -o "$build/report-tui" .
+python3 "$runner" "$build/report-tui" --spec "${runner%/*}/specs/report-tui.json" --allow-blocked
+
+echo "== packaging"
+scripts/test-packaging.sh

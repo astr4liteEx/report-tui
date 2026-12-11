@@ -50,13 +50,19 @@ report-tui
 ```
 
 `report-tui --help` shows the options; `--describe` is the one-line report
-plugin answer; `--version` prints the interface version. The TUI finds
+plugin answer; `--version` prints the one build identity (the interface version
+`v0.3.0` from a checkout, or the stamped tag from a local archive). The TUI finds
 `report` on `PATH`, discovers the report through `report ls --current`, and
 never reads report files itself. A refresh reads the report through
 `report validate --records` plus `report version`, off the update loop; see
 [`docs/report-read.md`](docs/report-read.md). Press `?` in the TUI for every
 key. To open a report from elsewhere, set `REPORT_REPORT_DIR` or use
 `report tui` from inside it.
+
+To build a local release archive without tagging or publishing, run
+`scripts/release.sh --snapshot`; `scripts/install.sh` installs from the
+checkout. Both use chainkit's shared release rule. This project is
+checkout-only for now: no `go install` path or published module exists.
 
 ## Configure
 

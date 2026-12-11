@@ -32,7 +32,7 @@ Sources are marked:
 ## 1. Process contract, startup and report discovery
 
 - [x] `report-tui --describe` exits 0 and prints exactly one line of JSON for report's plugin protocol. [README]
-- [x] The description has summary `Terminal UI for a report: run report, plugins and chains`, usage `report tui`, the TUI's own version (the build version, else the documented interface version `v0.3.0`), and no `input` or `output` members. [README, test: main_test.go]
+- [x] The description has summary `Terminal UI for a report: run report, plugins and chains`, usage `report tui`, the TUI's own version (the stamped archive version, else the documented interface version `v0.3.0`), and no `input` or `output` members. [README, test: main_test.go]
 - [x] report-tui is usable both as an report plugin (`report tui`) and directly (`report-tui`). [README]
 - [x] The build targets Linux amd64 and arm64 and requires report v0.2.0 or newer with record schema 3. [README]
 - [x] The report is the one report itself would use: `$REPORT_REPORT_DIR` when set, otherwise the nearest folder at or above the working directory that holds `report.yaml`. [README]

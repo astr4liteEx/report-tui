@@ -3,22 +3,23 @@
 package buildinfo
 
 import (
-	"runtime/debug"
 	"strconv"
 	"strings"
 )
 
-// Interface is report-tui's documented interface version. It is what
-// --describe reports for a checkout build, where the main module has no
-// release version; a module-aware build reports its own version instead.
+// Interface is report-tui's documented interface version and the identity a
+// checkout build reports. A release archive stamps BuildVersion with the tag,
+// so --version and --describe agree with the archive name.
 const Interface = "v0.3.0"
 
-// Version returns the version to show: the build's main module version when it
-// has one, else Interface. A prerelease or pseudo-version is kept as is.
+// BuildVersion is set by the shared release script with -X. It is empty in a
+// checkout build, which reports Interface.
+var BuildVersion = ""
+
+// Version returns the one identity --version and --describe report.
 func Version() string {
-	info, ok := debug.ReadBuildInfo()
-	if ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
-		return info.Main.Version
+	if BuildVersion != "" {
+		return BuildVersion
 	}
 	return Interface
 }
