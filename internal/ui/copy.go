@@ -14,9 +14,9 @@ import (
 // for tests, which have no terminal.
 func (a *App) copyTarget() (tui.CopyTarget, bool) {
 	switch a.focus {
-	case tui.PanelFindings, tui.PanelPages:
+	case PanelFindings, PanelPages:
 		var id, path string
-		if a.focus == tui.PanelPages {
+		if a.focus == PanelPages {
 			p := a.selectedPage()
 			if p == nil {
 				return tui.CopyTarget{}, false
@@ -34,13 +34,13 @@ func (a *App) copyTarget() (tui.CopyTarget, bool) {
 			contents = string(data)
 		}
 		return tui.FileTarget(id, id, contents), true
-	case tui.PanelProblems:
+	case PanelProblems:
 		p := a.selectedProblem()
 		if p == nil {
 			return tui.CopyTarget{}, false
 		}
 		return tui.ProblemTarget(p.Path, p.Line, p.Level, p.Rule, p.Message), true
-	case tui.PanelScope:
+	case PanelScope:
 		id := a.selectedScopeID()
 		if id == "" {
 			return tui.CopyTarget{}, false
@@ -56,7 +56,7 @@ func (a *App) copyTarget() (tui.CopyTarget, bool) {
 			break
 		}
 		return tui.LineTarget(id, line), true
-	case tui.PanelEvidence:
+	case PanelEvidence:
 		e := a.selectedEvidence()
 		if e == nil {
 			return tui.CopyTarget{}, false
@@ -70,7 +70,7 @@ func (a *App) copyTarget() (tui.CopyTarget, bool) {
 			}
 		}
 		return tui.CopyTarget{What: e.Shown, Text: text, Ref: ref}, true
-	case tui.PanelRuns:
+	case PanelRuns:
 		e := a.Runs.Selected()
 		if e == nil || e.Run == nil {
 			return tui.CopyTarget{}, false

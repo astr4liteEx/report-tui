@@ -73,9 +73,10 @@ History keeps each finished run's command, values, times, status and coloured
 transcript (up to 10 MiB per run, 200 runs and 30 days by default) outside the
 report folder. Transcripts can contain report content; set `history: off` to
 keep none. Files are `0600` and folders `0700`. Chain packs under
-`chains.d/` are shell lines executed with your permissions: install only packs
-you trust, and declare a pack's `format` and `requires` as described in
-[`docs/config.md`](docs/config.md).
+`chains.d/` are shell lines and report plugins are executables: both are
+trusted code that runs with your permissions, and no sandbox is claimed.
+Install and run only code you trust. Declare a pack's `format` and `requires`
+as described in [`docs/config.md`](docs/config.md).
 
 ## Checking
 

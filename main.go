@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 
+	"github.com/astr4liteEx/chainkit/extension"
+
 	"github.com/astr4liteEx/report-tui/internal/buildinfo"
 	"github.com/astr4liteEx/report-tui/internal/config"
 	"github.com/astr4liteEx/report-tui/internal/report"
@@ -45,6 +47,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 				return 1
 			}
 			fmt.Fprintln(stdout, "ok: "+args[i]+" is a compatible chain pack")
+			fmt.Fprintln(stderr, "report-tui: warning: "+extension.Trust)
 			return 0
 		default:
 			fmt.Fprintf(stderr, "report-tui: unknown argument %s\n", arg)
@@ -99,5 +102,6 @@ Quick start:
 
 Press ? in the TUI for the keys. Config and chains live in
 $XDG_CONFIG_HOME/report-tui (default ~/.config/report-tui); see docs/config.md.
-Chain packs are shell: install only packs you trust.`)
+
+`+extension.Trust)
 }

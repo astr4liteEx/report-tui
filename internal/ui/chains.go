@@ -281,7 +281,7 @@ func (a *App) editAction() {
 		a.editEvidence()
 		return
 	}
-	if a.focus == tui.PanelPages {
+	if a.focus == PanelPages {
 		p := a.selectedPage()
 		if p == nil {
 			a.toast = "edit needs a page"
@@ -305,7 +305,7 @@ func (a *App) editAction() {
 		a.editFile(filepath.Join(a.Root, "scope.csv"), line)
 		return
 	}
-	if a.lastList == tui.PanelProblems {
+	if a.lastList == PanelProblems {
 		p := a.selectedProblem()
 		if p == nil || p.Path == "" {
 			a.toast = "edit needs a problem"
@@ -327,13 +327,13 @@ func (a *App) editTarget() (string, bool) {
 	if a.current == ViewScope {
 		return filepath.Join(a.Root, "scope.csv"), true
 	}
-	if a.focus == tui.PanelPages {
+	if a.focus == PanelPages {
 		if p := a.selectedPage(); p != nil {
 			return filepath.Join(a.Root, p.Path), true
 		}
 		return "", false
 	}
-	if a.lastList == tui.PanelProblems {
+	if a.lastList == PanelProblems {
 		if p := a.selectedProblem(); p != nil && p.Path != "" {
 			return filepath.Join(a.Root, p.Path), true
 		}

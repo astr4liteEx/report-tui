@@ -42,7 +42,7 @@ func (a *App) previewHeight() int {
 }
 
 func (a *App) scrollMax() int {
-	if a.focus == tui.PanelRuns {
+	if a.focus == PanelRuns {
 		if e := a.Runs.Selected(); e != nil {
 			return max(0, len(a.transcriptLines(e))-max(1, a.Height-1))
 		}
@@ -54,15 +54,15 @@ func (a *App) scrollMax() int {
 // preview builds the right side for the focused panel.
 func (a *App) preview() preview {
 	switch a.focus {
-	case tui.PanelFindings:
+	case PanelFindings:
 		return a.findingPreview()
-	case tui.PanelPages:
+	case PanelPages:
 		return a.pagePreview()
-	case tui.PanelProblems:
+	case PanelProblems:
 		return a.problemPreview()
-	case tui.PanelScope:
+	case PanelScope:
 		return a.scopePreview()
-	case tui.PanelEvidence:
+	case PanelEvidence:
 		return a.evidencePreview()
 	}
 	return preview{title: "Preview"}

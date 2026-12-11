@@ -222,9 +222,9 @@ func (a *App) rerunSelected() {
 		a.toast = "rerun: this run has no command to run again"
 		return
 	}
-	kind := tui.RptKind
+	kind := RptKind
 	if strings.HasPrefix(e.Invocation, "plugin ") {
-		kind = tui.PluginKind
+		kind = PluginKind
 	}
 	entry := tui.Entry{Kind: kind, Name: e.ArgName, Args: "report " + e.ArgName}
 	args := tui.NewArgLine(entry, "report")

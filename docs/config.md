@@ -62,8 +62,10 @@ after `config.yaml`. `config.yaml`'s chain wins a name clash, even a broken
 one, then the earlier file. Only `config.yaml` can replace `edit`; included
 hotkeys that clash or do not parse are dropped with a toast.
 
-A chain file is executable shell. Install only a pack you trust: every step
-runs with your permissions in the report folder.
+A chain file is executable shell, and chains may run report plugins that are
+executables too. Both are trusted code: every step runs with your permissions
+in the report folder, and no sandbox is claimed. Install and run only code you
+trust.
 
 ### Chain packs
 

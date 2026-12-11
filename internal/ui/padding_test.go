@@ -7,7 +7,6 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/astr4liteEx/chainkit/tui"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -126,11 +125,11 @@ func mainScreens(t *testing.T, a *App, check func(name string)) {
 		check(v.name())
 	}
 	a.setView(ViewFindings)
-	a.setFocus(tui.PanelProblems)
+	a.setFocus(PanelProblems)
 	check("Problems")
-	a.setFocus(tui.PanelRuns)
+	a.setFocus(PanelRuns)
 	check("Runs")
-	a.setFocus(tui.PanelFindings)
+	a.setFocus(PanelFindings)
 	a.expanded = true
 	check("expanded preview")
 	a.expanded = false
@@ -341,7 +340,7 @@ func TestRunPaneFollowsTheLayout(t *testing.T) {
 	}
 	defer e.Run.Kill()
 	waitContents(t, f.app, e, "ORIGIN", 5*time.Second)
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	lines := screenLines(f.app)
 	origin := f.app.paneOrigin()
 	if origin.Y >= len(lines) || !strings.HasPrefix(string([]rune(lines[origin.Y])[origin.X:]), "ORIGIN") {
@@ -391,7 +390,7 @@ func TestAClickOnThePanesFirstCellReachesTheRunAsOneOne(t *testing.T) {
 	}
 	// Give stty time to put the PTY in raw mode before the bytes arrive.
 	time.Sleep(200 * time.Millisecond)
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	// The run printed "@" in its first cell: click where it is drawn.
 	row, col := cellOf(screen(f.app), "@")
 	if row != 4 || col != 35 {

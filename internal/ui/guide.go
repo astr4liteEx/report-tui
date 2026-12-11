@@ -36,7 +36,7 @@ func troubleSide(t tui.Trouble) (action tui.Action, chain string, ok bool) {
 			return "", t.Chain, true
 		}
 	case tui.TroubleNotOneByte:
-		return tui.ActionToggleTakeover, "", true
+		return ActionToggleTakeover, "", true
 	}
 	return "", "", false
 }
@@ -196,7 +196,7 @@ func (a *App) tryFix(trouble tui.Trouble, fix guideFix, newKey tui.Key) {
 			hotkeys = append(hotkeys, tui.Hotkey{Name: c.Name, Key: c.Key})
 		}
 	}
-	after := tui.NewBindings(tui.RptTUICatalog(), toSettings(settings), hotkeys)
+	after := tui.NewBindings(Catalog(), toSettings(settings), hotkeys)
 	for _, t := range after.Troubles {
 		if _, _, ok := troubleSide(t); !ok {
 			continue
@@ -263,7 +263,7 @@ func (a *App) fixed(fix guideFix, newKey tui.Key) ([]config.Chain, []config.KeyS
 	if at >= 0 {
 		keys = append(keys, settings[at].Keys...)
 	} else {
-		for _, d := range tui.RptTUICatalog() {
+		for _, d := range Catalog() {
 			if d.Action == fix.Action {
 				keys = append(keys, d.Defaults...)
 				break

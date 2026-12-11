@@ -52,7 +52,7 @@ Sources are marked:
 - [x] Startup never blocks on a config mistake: bad parts fall back to defaults and are reported. [README, config]
 - [x] `report-tui` never writes report files itself; every report change goes through report, a plugin or the editor. [README]
 - [x] `--describe` carries `requires` for the config, finding, page, scope and evidence schemas (version 3) and report format 2, so report hides the TUI on an older host. [README, test: main_test.go]
-- [x] `--help` prints real usage, the report/discovery contract, quick start commands, `--check-chain-pack` and where the config lives; `--version` prints the same version as `--describe`. [README, test: main_test.go]
+- [x] `--help` prints real usage, the report/discovery contract, quick start commands, `--check-chain-pack`, the trusted-code warning and where the config lives; `--version` prints the same version as `--describe`. [README, test: main_test.go]
 
 ## 2. Screen shell, views and navigation
 

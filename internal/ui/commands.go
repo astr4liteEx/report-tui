@@ -147,5 +147,5 @@ func pluginEntry(c record.Command) tui.Entry {
 		}
 		io = in + " → " + out
 	}
-	return tui.Entry{Kind: tui.PluginKind, Name: c.Name, Summary: c.Summary, IO: io, Args: c.Usage}
+	return tui.Entry{Kind: PluginKind, Name: c.Name, Summary: c.Summary, IO: io, Args: c.Usage}
 }
