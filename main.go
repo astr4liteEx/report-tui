@@ -1,4 +1,4 @@
-// report-tui is a terminal UI for one report report. It asks report which report it
+// report-tui is a terminal UI for one report. It asks report which report it
 // would act on and never reads report files itself.
 package main
 

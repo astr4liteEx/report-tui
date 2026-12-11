@@ -1,6 +1,5 @@
-// Package ui is the terminal-host part of the Go report-tui: the Runs panel,
-// giving a run the keys, takeover, transcripts and quitting. Report views,
-// the palette and configuration arrive in later steps.
+// Package ui is the terminal host of the Go report-tui: the Runs panel, the
+// report views, the palette and configuration.
 package ui
 
 import (

@@ -398,13 +398,13 @@ func CheckChainPack(path string) []string {
 	return cfg.Errors
 }
 
-// DropChainsNamedLikeCommands leaves out chains named like an report built-in,
+// DropChainsNamedLikeCommands leaves out chains named like a report built-in,
 // each with an error.
 func DropChainsNamedLikeCommands(cfg *Config, commands []string) {
 	kept := cfg.Chains[:0]
 	for _, c := range cfg.Chains {
 		if contains(commands, c.Name) {
-			cfg.Errors = append(cfg.Errors, fmt.Sprintf("%schain %s: `%s` is an report built-in", c.From(), c.Name, c.Name))
+			cfg.Errors = append(cfg.Errors, fmt.Sprintf("%schain %s: `%s` is a report built-in", c.From(), c.Name, c.Name))
 			continue
 		}
 		kept = append(kept, c)
