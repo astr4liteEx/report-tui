@@ -4,7 +4,6 @@ package ui
 import (
 	"os"
 
-	"github.com/astr4liteEx/report-tui/internal/history"
 	"github.com/astr4liteEx/report-tui/internal/images"
 	"github.com/astr4liteEx/report-tui/internal/notify"
 	"github.com/astr4liteEx/report-tui/internal/report"
@@ -23,12 +22,7 @@ func Run(root string, client *report.Client) error {
 		app.ImageCell, app.ImageCellSet = cell, true
 	}
 	app.ImageEnv = os.Getenv
-	dir, ok := history.Dir(app.Config.History.Dir, os.Getenv("XDG_STATE_HOME"), os.Getenv("HOME"))
-	if ok {
-		app.OpenHistory(dir)
-	} else {
-		app.OpenHistory("")
-	}
+	app.OpenHistoryFromConfig()
 	term := terminal.New(os.Stdin, os.Stdout)
 	app.AttachTerminal(term)
 	m := &Model{App: app, Term: term}

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/report-tui/internal/atomicfile"
+	"github.com/astr4liteEx/report-tui/internal/lockfile"
 	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
@@ -377,14 +378,16 @@ func (s *Store) NoteUsed(id string) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	var recent []string
-	readJSON(filepath.Join(s.root, recentName), &recent)
-	recent = append([]string{id}, dedupe(recent)...)
-	recent = dedupe(recent)
-	if len(recent) > maxRecent {
-		recent = recent[:maxRecent]
-	}
-	_ = writeJSON(filepath.Join(s.root, recentName), recent)
+	_ = lockfile.With(filepath.Join(s.root, "state.lock"), func() error {
+		var recent []string
+		readJSON(filepath.Join(s.root, recentName), &recent)
+		recent = append([]string{id}, dedupe(recent)...)
+		recent = dedupe(recent)
+		if len(recent) > maxRecent {
+			recent = recent[:maxRecent]
+		}
+		return writeJSON(filepath.Join(s.root, recentName), recent)
+	})
 }
 
 // Remembered returns the last value for a remember: true parameter.
@@ -402,14 +405,16 @@ func (s *Store) Remember(chain string, values [][2]string) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	all := s.remembered()
-	if all[chain] == nil {
-		all[chain] = map[string]string{}
-	}
-	for _, kv := range values {
-		all[chain][kv[0]] = kv[1]
-	}
-	_ = writeJSON(filepath.Join(s.root, rememberedName), all)
+	_ = lockfile.With(filepath.Join(s.root, "state.lock"), func() error {
+		all := s.remembered()
+		if all[chain] == nil {
+			all[chain] = map[string]string{}
+		}
+		for _, kv := range values {
+			all[chain][kv[0]] = kv[1]
+		}
+		return writeJSON(filepath.Join(s.root, rememberedName), all)
+	})
 }
 
 func (s *Store) remembered() map[string]map[string]string {

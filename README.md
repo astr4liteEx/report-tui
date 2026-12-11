@@ -5,7 +5,7 @@ tools rebuild described in `PLAN.md` in the `refactor` worktree, and will
 replace the Rust implementation in `../util/rpt-tui` (historical name) when the rebuild is
 accepted.
 
-**Status: step 10.6.** Report discovery, `--describe`, the Findings and
+**Status: step 05.3.** Report discovery, `--describe`, the Findings and
 Problems, Pages, Scope and Evidence views, their navigation and previews, and
 the selection variables runs get are implemented. The command palette, chains
 and their forms, the file and scope pickers, `config.yaml`, `chains.d`, keys
@@ -30,6 +30,24 @@ differences and follow-ups are in [`docs/audit-10.6.md`](docs/audit-10.6.md).
 - [`third_party/cvt/PATCHES.md`](third_party/cvt/PATCHES.md) lists the three
   local changes carried from cvt PR #5, #3 and the Rust query replies.
 
+## Quick start
+
+Build from a checkout and open a report:
+
+```sh
+go build -o ../bin/report-tui .
+report new demo
+cd demo
+report-tui
+```
+
+`report-tui --help` shows the options; `--describe` is the one-line report
+plugin answer; `--version` prints the interface version. The TUI finds
+`report` on `PATH`, discovers the report through `report ls --current`, and
+never reads report files itself. Press `?` in the TUI for every key. To open a
+report from elsewhere, set `REPORT_REPORT_DIR` or use `report tui` from inside
+it.
+
 ## Configure
 
 `$XDG_CONFIG_HOME/report-tui/config.yaml` or `~/.config/report-tui/config.yaml`
@@ -37,7 +55,17 @@ holds your chains, keys, theme and file picker; `chains.d/*.yaml` beside it
 adds chains. Every key is optional: a mistake is a toast, the setting keeps its
 default and a broken chain is left out. The TUI edits only `theme:` and the
 key guide's `keys:`/`key:` lines, keeps comments and makes
-`config.yaml.bak` before its first write. See [`docs/config.md`](docs/config.md).
+`config.yaml.bak` before its first write. Config edits and the history's
+recent/remembered files take an advisory writer lock. See
+[`docs/config.md`](docs/config.md).
+
+History keeps each finished run's command, values, times, status and coloured
+transcript (up to 10 MiB per run, 200 runs and 30 days by default) outside the
+report folder. Transcripts can contain report content; set `history: off` to
+keep none. Files are `0600` and folders `0700`. Chain packs under
+`chains.d/` are shell lines executed with your permissions: install only packs
+you trust, and declare a pack's `format` and `requires` as described in
+[`docs/config.md`](docs/config.md).
 
 ## Checking
 
@@ -67,6 +95,8 @@ internal/report/              report client, report discovery, the report model,
 internal/markdown/            report previews: headings, emphasis, links, tables, code
 internal/run/                 PTYs, the emulator, status, keys, chains, transcripts, scratch folders
 internal/atomicfile/          whole-file writes
+internal/buildinfo/          interface/build version and pack version ranges
+internal/lockfile/           advisory writer locks
 internal/terminal/            the real terminal's input routing and output gate
 internal/ui/                  views, palette, forms, pickers, theme picker, key guide, Runs
 main.go                       startup, --describe and exit codes

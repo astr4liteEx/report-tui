@@ -2,12 +2,13 @@ package ui
 
 import (
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/report-tui/internal/report"
 	"github.com/astr4liteEx/report/sdk"
 )
 
 func (a *App) evidenceRows(height, width int) []string {
 	if len(a.Report.EvidenceFiles()) == 0 {
-		return []string{a.Theme.Muted("No evidence files.")}
+		return []string{a.staleEmpty(report.PartEvidence, "No evidence files.")}
 	}
 	selectedRow := 0
 	file := 0

@@ -5,12 +5,13 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/report-tui/internal/markdown"
+	"github.com/astr4liteEx/report-tui/internal/report"
 )
 
 func (a *App) pagePreview() preview {
 	p := a.selectedPage()
 	if p == nil {
-		return preview{title: "Preview", lines: []string{a.Theme.Muted("No pages yet.")}}
+		return preview{title: "Preview", lines: []string{a.staleEmpty(report.PartPages, "No pages yet.")}}
 	}
 	var meta []string
 	if a.Report.IsRequiredPage(p.ID) {

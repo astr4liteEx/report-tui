@@ -92,7 +92,29 @@ esac`)
 	c2 := NewClient(bin2, root)
 	c2.Timeout = time.Second
 	s = c2.Snapshot()
-	if len(s.Errors) == 0 || !strings.Contains(s.Errors[0], "exited 3") {
+	found := false
+	for _, e := range s.Errors {
+		found = found || strings.Contains(e, "exited 3")
+	}
+	if len(s.Errors) == 0 || !found {
 		t.Fatalf("a persistent exit 3 was not an error: %+v", s.Errors)
+	}
+}
+
+func TestSnapshotNamesThePartThatFailed(t *testing.T) {
+	_, bin := fakeRpt(t, `case "$*" in
+*"config get"*) echo 'report: config broke' >&2; exit 2;;
+*"finding get"*) echo '{"kind":"finding","id":"F-001","title":"A","severity":"high"}'; exit 0;;
+*"version"*) echo '`+versionJSON+`'; exit 0;;
+*) exit 0;;
+esac`)
+	c := NewClient(bin, t.TempDir())
+	c.Timeout = time.Second
+	s := c.Snapshot()
+	if s.Failed[PartConfig] == "" || !strings.Contains(s.Failed[PartConfig], "config broke") {
+		t.Fatalf("failed = %v", s.Failed)
+	}
+	if _, ok := s.Failed[PartFindings]; ok {
+		t.Fatalf("a good read was marked failed: %v", s.Failed)
 	}
 }

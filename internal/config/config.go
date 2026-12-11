@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/report-tui/internal/buildinfo"
 	"gopkg.in/yaml.v3"
 )
 
@@ -76,6 +77,10 @@ func (p Param) Required() bool { return !p.HasDefault && !p.Optional }
 type Step struct {
 	Run          string
 	AllowFailure bool
+	// TypedResult keeps the step's JSON records in the run's scratch folder
+	// so the TUI can type a refusal (rule rev) instead of matching text. It is
+	// set by built-in guarded chains, never read from YAML.
+	TypedResult bool
 }
 
 // Chain is one command from config.yaml or chains.d.
@@ -111,6 +116,7 @@ type KeySetting struct {
 
 // History is the history: settings as read. A change waits for the next start.
 type History struct {
+	Off              bool
 	Dir              string
 	MaxRuns          int
 	MaxDays          int
@@ -246,70 +252,150 @@ func IncludedFiles(dir string) []string {
 	return files
 }
 
+// ChainPackFormat is the chains.d pack format report-tui owns. A pack with
+// no format: member is a legacy format 1 pack; a newer format is left out.
+const ChainPackFormat = 1
+
 func includeChains(dir string, cfg *Config) {
 	for _, path := range IncludedFiles(dir) {
-		label := "chains.d/" + filepath.Base(path)
-		data, err := os.ReadFile(path)
-		if err != nil {
-			cfg.Errors = append(cfg.Errors, label+": "+err.Error())
-			continue
-		}
-		root, err := parse(data)
-		if err != nil {
-			cfg.Errors = append(cfg.Errors, label+": "+err.Error())
-			continue
-		}
-		if root == nil {
-			continue
-		}
-		if root.Kind != yaml.MappingNode {
-			cfg.Errors = append(cfg.Errors, label+": not a map with `chains:`")
-			continue
-		}
-		for i := 0; i+1 < len(root.Content); i += 2 {
-			key, value := root.Content[i], root.Content[i+1]
-			if key.Value != "chains" {
-				cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: only `chains:` belongs here, not `%s`", label, key.Value))
-				continue
+		includePackFile(path, "chains.d/"+filepath.Base(path), cfg)
+	}
+}
+
+// includePackFile reads one chains.d pack. It checks the pack's own format and
+// requires before adding any chain, so a newer or incompatible pack never
+// half-loads.
+func includePackFile(path, label string, cfg *Config) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		cfg.Errors = append(cfg.Errors, label+": "+err.Error())
+		return
+	}
+	root, err := parse(data)
+	if err != nil {
+		cfg.Errors = append(cfg.Errors, label+": "+err.Error())
+		return
+	}
+	if root == nil {
+		return
+	}
+	if root.Kind != yaml.MappingNode {
+		cfg.Errors = append(cfg.Errors, label+": not a map with `chains:`")
+		return
+	}
+	packFormat := ChainPackFormat
+	hasFormat := false
+	requires := ""
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		key, value := root.Content[i], root.Content[i+1]
+		switch key.Value {
+		case "chains":
+		case "format":
+			n, ok := positive(value)
+			if !ok {
+				cfg.Errors = append(cfg.Errors, label+": format: not a positive whole number; left out")
+				return
 			}
-			if isNull(value) {
-				continue
+			packFormat, hasFormat = n, true
+		case "requires":
+			requires, err = packRequirement(value)
+			if err != nil {
+				cfg.Errors = append(cfg.Errors, label+": requires: "+err.Error()+"; left out")
+				return
 			}
-			if value.Kind != yaml.MappingNode {
-				cfg.Errors = append(cfg.Errors, label+": chains: not a map of chains")
-				continue
-			}
-			for j := 0; j+1 < len(value.Content); j += 2 {
-				name, body := value.Content[j].Value, value.Content[j+1]
-				if contains(Replaceable, name) {
-					cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: chain %s: only config.yaml can replace `%s`; left out", label, name, name))
-					continue
-				}
-				first := ""
-				if contains(cfg.OwnChainNames, name) {
-					first = "config.yaml"
-				} else {
-					for k := range cfg.Chains {
-						if cfg.Chains[k].Name == name && cfg.Chains[k].Source != "" {
-							first = cfg.Chains[k].Source
-							break
-						}
-					}
-				}
-				if first != "" {
-					cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: chain %s: %s has a chain of that name, which takes precedence", label, name, first))
-					continue
-				}
-				chain, why := parseChain(name, body)
-				if why != "" {
-					cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: chain %s: %s", label, name, why))
-					continue
-				}
-				chain.Source = label
-				cfg.Chains = append(cfg.Chains, chain)
-			}
+		default:
+			cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: only `chains:`, `format:` and `requires:` belong here, not `%s`", label, key.Value))
+			return
 		}
 	}
+	if hasFormat && packFormat > ChainPackFormat {
+		cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: chain pack format %d is newer than this report-tui reads (%d); left out", label, packFormat, ChainPackFormat))
+		return
+	}
+	if requires != "" {
+		ok, err := buildinfo.Satisfies(requires, buildinfo.Version())
+		if err != nil {
+			cfg.Errors = append(cfg.Errors, label+": requires.report_tui: "+err.Error()+"; left out")
+			return
+		}
+		if !ok {
+			cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: needs report-tui %s, this is %s; left out", label, requires, buildinfo.Version()))
+			return
+		}
+	}
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		key, value := root.Content[i], root.Content[i+1]
+		if key.Value != "chains" {
+			continue
+		}
+		if isNull(value) {
+			continue
+		}
+		if value.Kind != yaml.MappingNode {
+			cfg.Errors = append(cfg.Errors, label+": chains: not a map of chains")
+			continue
+		}
+		for j := 0; j+1 < len(value.Content); j += 2 {
+			name, body := value.Content[j].Value, value.Content[j+1]
+			if contains(Replaceable, name) {
+				cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: chain %s: only config.yaml can replace `%s`; left out", label, name, name))
+				continue
+			}
+			first := ""
+			if contains(cfg.OwnChainNames, name) {
+				first = "config.yaml"
+			} else {
+				for k := range cfg.Chains {
+					if cfg.Chains[k].Name == name && cfg.Chains[k].Source != "" {
+						first = cfg.Chains[k].Source
+						break
+					}
+				}
+			}
+			if first != "" {
+				cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: chain %s: %s has a chain of that name, which takes precedence", label, name, first))
+				continue
+			}
+			chain, why := parseChain(name, body)
+			if why != "" {
+				cfg.Errors = append(cfg.Errors, fmt.Sprintf("%s: chain %s: %s", label, name, why))
+				continue
+			}
+			chain.Source = label
+			cfg.Chains = append(cfg.Chains, chain)
+		}
+	}
+}
+
+// packRequirement reads requires: { report_tui: ">=0.3.0" }.
+func packRequirement(value *yaml.Node) (string, error) {
+	if isNull(value) {
+		return "", nil
+	}
+	if value.Kind != yaml.MappingNode {
+		return "", fmt.Errorf("not a map")
+	}
+	var out string
+	for i := 0; i+1 < len(value.Content); i += 2 {
+		key, v := value.Content[i].Value, value.Content[i+1]
+		if key != "report_tui" {
+			return "", fmt.Errorf("unknown key `%s`", key)
+		}
+		s, ok := scalar(v)
+		if !ok || strings.TrimSpace(s) == "" {
+			return "", fmt.Errorf("report_tui: not a version requirement")
+		}
+		out = s
+	}
+	return out, nil
+}
+
+// CheckChainPack reads one chains.d pack the way startup does and returns its
+// problems. Installers use it to refuse a pack before or after writing it.
+func CheckChainPack(path string) []string {
+	cfg := Default()
+	includePackFile(path, filepath.Base(path), &cfg)
+	return cfg.Errors
 }
 
 // DropChainsNamedLikeCommands leaves out chains named like an report built-in,
@@ -759,6 +845,16 @@ func loadHistory(value *yaml.Node, cfg *Config) {
 	if isNull(value) {
 		return
 	}
+	if value.Kind == yaml.ScalarNode {
+		off := strings.EqualFold(value.Value, "off") ||
+			(value.Tag == "!!bool" && value.Value == "false")
+		if off {
+			cfg.History.Off = true
+			return
+		}
+		cfg.Errors = append(cfg.Errors, "config.yaml: history: not a map of settings or `off`")
+		return
+	}
 	if value.Kind != yaml.MappingNode {
 		cfg.Errors = append(cfg.Errors, "config.yaml: history: not a map of settings")
 		return
@@ -767,6 +863,12 @@ func loadHistory(value *yaml.Node, cfg *Config) {
 		key, v := value.Content[i].Value, value.Content[i+1]
 		why := ""
 		switch key {
+		case "off":
+			if v.Kind == yaml.ScalarNode && v.Tag == "!!bool" {
+				cfg.History.Off = v.Value == "true"
+			} else {
+				why = "not true or false"
+			}
 		case "dir":
 			if s, ok := scalar(v); ok {
 				cfg.History.Dir = s

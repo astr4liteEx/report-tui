@@ -57,9 +57,13 @@ type Entry struct {
 	Ephemeral   bool
 	ReturnFocus tui.Panel
 	RevGuard    *revGuard
-	SelectNew   *selectNew
-	Invocation  string
-	Params      []string
+	// ResultFile is a typed built-in step's JSON records; StepResult is what
+	// they said, read before the run's scratch folder goes.
+	ResultFile string
+	StepResult *run.StepResult
+	SelectNew  *selectNew
+	Invocation string
+	Params     []string
 	// Chain is a chain run's name; ArgName and Args are a plugin or report
 	// command and the argument line as typed.
 	Chain       string

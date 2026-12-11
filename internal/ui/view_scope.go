@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/report-tui/internal/report"
 	"github.com/astr4liteEx/report/sdk"
 )
 
@@ -12,7 +13,7 @@ func (a *App) scopeRows(height, width int) []string {
 	rows := a.Report.Scope
 	missing := a.Report.MissingScope()
 	if len(rows) == 0 && len(missing) == 0 {
-		return []string{a.Theme.Muted("No scope rows.")}
+		return []string{a.staleEmpty(report.PartScope, "No scope rows.")}
 	}
 	idW, hostW, portW, protoW := 0, 0, 0, 0
 	for i := range rows {

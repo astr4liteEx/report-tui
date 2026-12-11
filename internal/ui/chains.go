@@ -254,14 +254,20 @@ func (a *App) selectNewItems(n *selectNew) {
 }
 
 // toastIfStale reports a guarded built-in that wrote nothing because what it
-// changed changed since it was read.
+// changed changed since it was read. A typed result is authoritative; the
+// exit-code/transcript match is only for an older report with no result file.
 func (a *App) toastIfStale(e *Entry) bool {
 	if e.RevGuard == nil || e.Ended == nil || e.Ended.Status.State != run.Exited {
 		return false
 	}
 	code := e.Ended.Status.Code
-	refused := code != 0 && e.Run != nil && strings.Contains(e.Run.Transcript(), "error[rev]")
-	if code != 3 && !refused {
+	stale := code == 3
+	if e.StepResult != nil {
+		stale = stale || e.StepResult.Stale
+	} else if code != 0 && e.Run != nil {
+		stale = stale || strings.Contains(e.Run.Transcript(), "error[rev]")
+	}
+	if !stale {
 		return false
 	}
 	a.pushToast(fmt.Sprintf("%s: %s changed since it was read; refreshed, try again", e.RevGuard.Chain, e.RevGuard.ID))

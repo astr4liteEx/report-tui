@@ -12,6 +12,7 @@ import (
 	"github.com/astr4liteEx/chainkit/tui"
 	"github.com/astr4liteEx/report-tui/internal/atomicfile"
 	"github.com/astr4liteEx/report-tui/internal/config"
+	"github.com/astr4liteEx/report-tui/internal/lockfile"
 )
 
 // configStamps records the mtimes of config.yaml, chains.d and theme files as
@@ -272,30 +273,38 @@ func (a *App) editConfig(edit func(string) (string, bool), byHand string) {
 		a.pushToast("kept for this session (no config file); to keep it, " + byHand)
 		return
 	}
-	data, err := os.ReadFile(a.ConfigPath)
-	if err != nil {
-		a.pushToast("kept for this session (config.yaml can't be read); to keep it, " + byHand)
-		return
-	}
-	changed, ok := edit(string(data))
-	if !ok {
-		a.pushToast("kept for this session (config.yaml can't be edited safely); to keep it, " + byHand)
-		return
-	}
-	if !a.BackedUp {
-		mode := os.FileMode(0o600)
-		if fi, err := os.Stat(a.ConfigPath); err == nil {
-			mode = fi.Mode().Perm()
+	locked := false
+	err := lockfile.With(a.ConfigPath+".lock", func() error {
+		locked = true
+		data, err := os.ReadFile(a.ConfigPath)
+		if err != nil {
+			a.pushToast("kept for this session (config.yaml can't be read); to keep it, " + byHand)
+			return nil
 		}
-		if err := atomicfile.WriteFile(a.ConfigPath+".bak", data, mode); err != nil {
-			a.pushToast("could not back up config.yaml (" + err.Error() + "); to keep this, " + byHand)
-			return
+		changed, ok := edit(string(data))
+		if !ok {
+			a.pushToast("kept for this session (config.yaml can't be edited safely); to keep it, " + byHand)
+			return nil
 		}
-		a.BackedUp = true
+		if !a.BackedUp {
+			mode := os.FileMode(0o600)
+			if fi, err := os.Stat(a.ConfigPath); err == nil {
+				mode = fi.Mode().Perm()
+			}
+			if err := atomicfile.WriteFile(a.ConfigPath+".bak", data, mode); err != nil {
+				a.pushToast("could not back up config.yaml (" + err.Error() + "); to keep this, " + byHand)
+				return nil
+			}
+			a.BackedUp = true
+		}
+		if err := atomicfile.WriteFile(a.ConfigPath, []byte(changed), 0o600); err != nil {
+			a.pushToast("could not save config.yaml (" + err.Error() + "); to keep this, " + byHand)
+			return nil
+		}
+		a.noteOwnWrite(a.ConfigPath)
+		return nil
+	})
+	if err != nil && !locked {
+		a.pushToast("kept for this session (config.yaml can't be locked: " + err.Error() + "); to keep this, " + byHand)
 	}
-	if err := atomicfile.WriteFile(a.ConfigPath, []byte(changed), 0o600); err != nil {
-		a.pushToast("could not save config.yaml (" + err.Error() + "); to keep this, " + byHand)
-		return
-	}
-	a.noteOwnWrite(a.ConfigPath)
 }

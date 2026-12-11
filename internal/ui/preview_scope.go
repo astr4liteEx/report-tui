@@ -13,7 +13,7 @@ import (
 func (a *App) scopePreview() preview {
 	id := a.selectedScopeID()
 	if id == "" {
-		return preview{title: "Scope", lines: []string{a.Theme.Muted("No scope rows.")}}
+		return preview{title: "Scope", lines: []string{a.staleEmpty(report.PartScope, "No scope rows.")}}
 	}
 	var row *sdk.ScopeRow
 	for i := range a.Report.Scope {

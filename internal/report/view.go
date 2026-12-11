@@ -5,6 +5,7 @@ package report
 
 import (
 	"sort"
+	"strings"
 
 	"github.com/astr4liteEx/report/sdk"
 )
@@ -57,6 +58,13 @@ type EvidenceGroup struct {
 	Files []EvidenceEntry
 }
 
+// StalePart is a read that failed since the last complete snapshot. Kept says
+// the view still holds the previous good data for that part.
+type StalePart struct {
+	Message string
+	Kept    bool
+}
+
 // ReportView is the whole report as the TUI knows it.
 type ReportView struct {
 	Root          string
@@ -70,7 +78,14 @@ type ReportView struct {
 	Version       *Version
 	Severities    []string
 	Sections      []Section
+	Config        *sdk.Config
 	Errors        []string
+	// Stale names each part whose last read failed. Read says which parts
+	// have been read successfully at least once.
+	Stale map[Part]StalePart
+	Read  map[Part]bool
+	// evidence is the last successful evidence read, before grouping.
+	evidence []sdk.Evidence
 }
 
 func defaultSections() []Section {
@@ -118,7 +133,17 @@ func Load(root string, snap Snapshot) *ReportView {
 	v := &ReportView{
 		Root: root, Findings: snap.Findings, Pages: snap.Pages,
 		Problems: snap.Problems, Scope: snap.Scope, Evidence: nil,
-		Version: snap.Version, Errors: append([]string(nil), snap.Errors...),
+		Version: snap.Version, Config: snap.Config, evidence: append([]sdk.Evidence(nil), snap.Evidence...),
+		Errors: append([]string(nil), snap.Errors...),
+		Read:   map[Part]bool{}, Stale: map[Part]StalePart{},
+	}
+	for _, part := range Parts {
+		if _, failed := snap.Failed[part]; !failed {
+			v.Read[part] = true
+		}
+	}
+	for part, msg := range snap.Failed {
+		v.Stale[part] = StalePart{Message: msg}
 	}
 	if snap.Config != nil {
 		if len(snap.Config.Severities) > 0 {
@@ -139,6 +164,46 @@ func Load(root string, snap Snapshot) *ReportView {
 	}
 	v.sortFindings()
 	v.groupEvidence(snap.Evidence)
+	return v
+}
+
+// LoadMerged builds a view from snap, keeping previously read data for any
+// part whose read failed and marking it stale. A part that never read
+// successfully stays empty and is marked unavailable. A complete snapshot
+// clears every stale mark.
+func LoadMerged(prev *ReportView, root string, snap Snapshot) *ReportView {
+	if prev == nil || len(snap.Failed) == 0 {
+		return Load(root, snap)
+	}
+	merged := snap
+	if len(snap.Failed) > 0 {
+		merged.Failed = make(map[Part]string, len(snap.Failed))
+		for part, msg := range snap.Failed {
+			merged.Failed[part] = msg
+		}
+	}
+	for part := range snap.Failed {
+		switch part {
+		case PartConfig:
+			merged.Config = prev.Config
+		case PartFindings:
+			merged.Findings = prev.Findings
+		case PartPages:
+			merged.Pages = prev.Pages
+		case PartScope:
+			merged.Scope = prev.Scope
+		case PartEvidence:
+			merged.Evidence = prev.evidence
+		case PartProblems:
+			merged.Problems = prev.Problems
+		case PartVersion:
+			merged.Version = prev.Version
+		}
+	}
+	v := Load(root, merged)
+	for part, msg := range snap.Failed {
+		v.Stale[part] = StalePart{Message: msg, Kept: prev.Read[part]}
+	}
 	return v
 }
 
@@ -521,14 +586,27 @@ func evidenceEntry(e sdk.Evidence, owner, kind, title string) EvidenceEntry {
 	return EvidenceEntry{Record: e, Owner: owner, Kind: kind, Title: title, Shown: EvidenceRecordShown(e)}
 }
 
-// Banner warns when report writes a schema this TUI does not know.
+// Banner warns when report writes a schema this TUI does not know, and names
+// every stale or unavailable read so old data never looks fresh.
 func (v *ReportView) Banner() string {
-	if v.Version == nil || v.Version.FindingSchema == SchemaVersion {
-		return ""
+	var parts []string
+	if v.Version != nil && v.Version.FindingSchema != SchemaVersion {
+		parts = append(parts, "report "+v.Version.Version+" writes record schema "+
+			itoa(v.Version.FindingSchema)+"; report-tui knows "+itoa(SchemaVersion)+
+			": some data may not show")
 	}
-	return "report " + v.Version.Version + " writes record schema " +
-		itoa(v.Version.FindingSchema) + "; report-tui knows " + itoa(SchemaVersion) +
-		": some data may not show"
+	for _, part := range Parts {
+		s, ok := v.Stale[part]
+		if !ok {
+			continue
+		}
+		state := "unavailable"
+		if s.Kept {
+			state = "stale"
+		}
+		parts = append(parts, string(part)+" "+state+": "+s.Message)
+	}
+	return strings.Join(parts, " · ")
 }
 
 func containsString(list []string, s string) bool {

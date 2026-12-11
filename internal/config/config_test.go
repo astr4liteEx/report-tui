@@ -155,7 +155,7 @@ func TestChainsDIncludesAndPrecedence(t *testing.T) {
 		"10-a.yaml: chain same: config.yaml has a chain of that name",
 		"20-b.yml: chain same: config.yaml has a chain",
 		"20-b.yml: chain edit: only config.yaml can replace `edit`",
-		"30-c.yaml: only `chains:` belongs here, not `extra`",
+		"30-c.yaml: only `chains:`, `format:` and `requires:` belong here, not `extra`",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("errors lack %q:\n%s", want, joined)
@@ -341,5 +341,61 @@ func TestARptNamedChainLoadsUntilCommandsAreKnown(t *testing.T) {
 	cfg := Load("chains:\n  finding:\n    steps: ['echo mine']\n")
 	if len(cfg.Errors) != 0 || len(cfg.Chains) != 1 || cfg.Chains[0].Name != "finding" {
 		t.Fatalf("chains = %+v, errors = %v", cfg.Chains, cfg.Errors)
+	}
+}
+
+func TestHistoryOffSwitch(t *testing.T) {
+	for _, text := range []string{"history: off\n", "history: false\n", "history:\n  off: true\n"} {
+		cfg := Load(text)
+		if len(cfg.Errors) != 0 || !cfg.History.Off {
+			t.Fatalf("%q: off=%v errors=%v", text, cfg.History.Off, cfg.Errors)
+		}
+	}
+	cfg := Load("history:\n  off: maybe\n")
+	if len(cfg.Errors) == 0 || !strings.Contains(cfg.Errors[0], "not true or false") {
+		t.Fatalf("errors = %v", cfg.Errors)
+	}
+	cfg = Load("history: sometimes\n")
+	if len(cfg.Errors) == 0 || !strings.Contains(cfg.Errors[0], "not a map of settings or `off`") {
+		t.Fatalf("errors = %v", cfg.Errors)
+	}
+}
+
+func TestChainPackFormatAndRequires(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		path := filepath.Join(dir, "chains.d", name)
+		_ = os.MkdirAll(filepath.Dir(path), 0o755)
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	write("10-good.yaml", "format: 1\nrequires: { report_tui: \">=0.3.0 <1.0.0\" }\nchains:\n  good:\n    steps: [true]\n")
+	write("20-old.yaml", "chains:\n  legacy:\n    steps: [true]\n")
+	write("30-new.yaml", "format: 99\nchains:\n  future:\n    steps: [true]\n")
+	write("40-needed.yaml", "format: 1\nrequires: { report_tui: \">=9.0.0\" }\nchains:\n  nope:\n    steps: [true]\n")
+	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte("chains: {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := LoadFile(filepath.Join(dir, "config.yaml"))
+	var names []string
+	for _, c := range cfg.Chains {
+		names = append(names, c.Name)
+	}
+	if strings.Join(names, ",") != "good,legacy" {
+		t.Fatalf("chains = %v (errors %v)", names, cfg.Errors)
+	}
+	joined := strings.Join(cfg.Errors, "\n")
+	for _, want := range []string{"30-new.yaml: chain pack format 99", "40-needed.yaml: needs report-tui >=9.0.0"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("errors lack %q:\n%s", want, joined)
+		}
+	}
+	if problems := CheckChainPack(filepath.Join(dir, "chains.d", "10-good.yaml")); len(problems) != 0 {
+		t.Fatalf("check good = %v", problems)
+	}
+	if problems := CheckChainPack(filepath.Join(dir, "chains.d", "30-new.yaml")); len(problems) == 0 {
+		t.Fatal("check newer passed")
 	}
 }

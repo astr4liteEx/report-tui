@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/astr4liteEx/chainkit/record"
+	"github.com/astr4liteEx/report-tui/internal/buildinfo"
 	"github.com/astr4liteEx/report/sdk"
 )
 
@@ -26,17 +27,35 @@ const SchemaVersion = 3
 
 // Describe is report-tui's answer to `--describe`, one line of JSON.
 type Describe struct {
-	Summary string `json:"summary"`
-	Usage   string `json:"usage"`
-	Version string `json:"version"`
+	Summary  string        `json:"summary"`
+	Usage    string        `json:"usage"`
+	Version  string        `json:"version"`
+	Requires *sdk.Requires `json:"requires,omitzero"`
+}
+
+// Requirements says which report output this TUI decodes: the five record
+// kinds it reads and the report format, at the versions it knows.
+func Requirements() *sdk.Requires {
+	rangeOf := func(n int) sdk.Range { return sdk.Range{Min: n, Max: n} }
+	return &sdk.Requires{
+		SchemaVersions: map[string]sdk.Range{
+			"config":   rangeOf(3),
+			"finding":  rangeOf(3),
+			"page":     rangeOf(3),
+			"scope":    rangeOf(3),
+			"evidence": rangeOf(3),
+		},
+		Format: &sdk.Range{Min: 2, Max: 2},
+	}
 }
 
 // Description is the plugin protocol's one-line answer.
 func Description() Describe {
 	return Describe{
-		Summary: "Terminal UI for a report: run report, plugins and chains",
-		Usage:   "report tui",
-		Version: MinimumVersion,
+		Summary:  "Terminal UI for a report: run report, plugins and chains",
+		Usage:    "report tui",
+		Version:  buildinfo.Version(),
+		Requires: Requirements(),
 	}
 }
 

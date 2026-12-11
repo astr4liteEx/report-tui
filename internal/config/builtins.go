@@ -61,13 +61,13 @@ func BuiltinChains(severities []string) []Chain {
 			c := def("set-severity", "Set the selected finding's severity (report finding set)")
 			c.Needs, c.Ephemeral = NeedsFinding, true
 			c.Params = []Param{choice("SEVERITY", severities)}
-			c.Steps = []Step{{Run: `report finding set --if-rev "$REPORT_FINDING_REV" "$REPORT_FINDING_ID" severity "$SEVERITY"`}}
+			c.Steps = []Step{{Run: `report --json finding set --if-rev "$REPORT_FINDING_REV" "$REPORT_FINDING_ID" severity "$SEVERITY"`, TypedResult: true}}
 			return c
 		}(),
 		func() Chain {
 			c := def("remove-finding", "Remove the selected finding (report finding remove)")
 			c.Needs = NeedsFinding
-			c.Steps = []Step{{Run: `report finding remove --yes --if-rev "$REPORT_FINDING_REV" "$REPORT_FINDING_ID"`}}
+			c.Steps = []Step{{Run: `report --json finding remove --yes --if-rev "$REPORT_FINDING_REV" "$REPORT_FINDING_ID"`, TypedResult: true}}
 			return c
 		}(),
 		func() Chain {
@@ -79,7 +79,7 @@ func BuiltinChains(severities []string) []Chain {
 		func() Chain {
 			c := def("remove-page", "Remove the selected page, and take it out of the page lists (report page remove)")
 			c.Needs = NeedsPage
-			c.Steps = []Step{{Run: `report page remove --yes --cleanup --if-rev "$REPORT_PAGE_REV" "$REPORT_PAGE_ID"`}}
+			c.Steps = []Step{{Run: `report --json page remove --yes --cleanup --if-rev "$REPORT_PAGE_REV" "$REPORT_PAGE_ID"`, TypedResult: true}}
 			return c
 		}(),
 		func() Chain {
@@ -94,14 +94,14 @@ func BuiltinChains(severities []string) []Chain {
 		}(),
 		func() Chain {
 			c := def("remove-scope", "Remove the selected scope row (report scope remove)")
-			c.Steps = []Step{{Run: `report scope remove --yes --force --if-rev "$REPORT_SCOPE_REV" "$REPORT_SCOPE_ID"`}}
+			c.Steps = []Step{{Run: `report --json scope remove --yes --force --if-rev "$REPORT_SCOPE_REV" "$REPORT_SCOPE_ID"`, TypedResult: true}}
 			return c
 		}(),
 		func() Chain {
 			c := def("add-evidence", "Copy a file in as the selected finding's or page's evidence (report evidence add)")
 			c.Needs = NeedsFindingOrPage
 			c.Params = []Param{{Name: "FILE", Kind: KindFile}}
-			c.Steps = []Step{{Run: `report evidence add --if-rev "${REPORT_FINDING_REV:-$REPORT_PAGE_REV}" "${REPORT_FINDING_ID:-$REPORT_PAGE_ID}" "$FILE"`}}
+			c.Steps = []Step{{Run: `report --json evidence add --if-rev "${REPORT_FINDING_REV:-$REPORT_PAGE_REV}" "${REPORT_FINDING_ID:-$REPORT_PAGE_ID}" "$FILE"`, TypedResult: true}}
 			return c
 		}(),
 		func() Chain {

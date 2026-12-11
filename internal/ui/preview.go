@@ -76,7 +76,7 @@ func (a *App) severityText(level string) string {
 func (a *App) findingPreview() preview {
 	f := a.findingForPreview()
 	if f == nil {
-		return preview{title: "Preview", lines: []string{a.Theme.Muted("No findings yet.")}}
+		return preview{title: "Preview", lines: []string{a.staleEmpty(report.PartFindings, "No findings yet.")}}
 	}
 	width := a.previewWidth()
 	var lines []string
@@ -126,7 +126,7 @@ func (a *App) findingMeta(f *sdk.Finding) string {
 func (a *App) problemPreview() preview {
 	p := a.selectedProblem()
 	if p == nil {
-		return preview{title: "Problem", lines: []string{a.Theme.Muted("No problems.")}}
+		return preview{title: "Problem", lines: []string{a.staleEmpty(report.PartProblems, "No problems.")}}
 	}
 	mark := a.Theme.Error("✘ error")
 	if !p.IsError() {
