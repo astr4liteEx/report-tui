@@ -96,7 +96,7 @@ func (a *App) rebind() {
 			hotkeys = append(hotkeys, tui.Hotkey{Name: c.Name, Key: c.Key})
 		}
 	}
-	a.Bindings = tui.NewBindings(tui.RptTUICatalog(), a.settings(), hotkeys)
+	a.Bindings = tui.NewBindings(Catalog(), a.settings(), hotkeys)
 	// A chain from chains.d that lost its hotkey is reported, never offered
 	// to the key guide: that only edits config.yaml.
 	included := map[string]string{}
@@ -143,7 +143,7 @@ func (a *App) applyToggle() {
 		return
 	}
 	var toggle []byte
-	for _, k := range a.Bindings.Keys(tui.ActionToggleTakeover) {
+	for _, k := range a.Bindings.Keys(ActionToggleTakeover) {
 		if b, ok := k.Byte(); ok {
 			toggle = append(toggle, b)
 		}

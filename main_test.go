@@ -52,7 +52,7 @@ func TestHelpIsRealAndVersionIsTheInterfaceVersion(t *testing.T) {
 	if code := run([]string{"--help"}, &out, &errOut); code != 0 {
 		t.Fatalf("--help exit = %d", code)
 	}
-	for _, want := range []string{"Usage:", "Quick start:", "report new demo", "--check-chain-pack", "docs/config.md"} {
+	for _, want := range []string{"Usage:", "Quick start:", "report new demo", "--check-chain-pack", "docs/config.md", "trusted code", "No sandbox is claimed"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("--help lacks %q:\n%s", want, out.String())
 		}

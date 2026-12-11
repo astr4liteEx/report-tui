@@ -184,11 +184,11 @@ func TestProofLeavingImagesHideUnderToastsAndTheRunPane(t *testing.T) {
 	if raw := show(); !strings.Contains(raw, "\x1b_G") {
 		t.Fatal("the image did not return after the toast")
 	}
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	if raw := show(); strings.Contains(raw, "\x1b_G") {
 		t.Fatal("the run pane drew the evidence image")
 	}
-	f.app.setFocus(tui.PanelEvidence)
+	f.app.setFocus(PanelEvidence)
 	if raw := show(); !strings.Contains(raw, "\x1b_G") {
 		t.Fatal("the image did not return after the run pane")
 	}
@@ -371,11 +371,11 @@ func TestRunsBackStaysInTheCurrentView(t *testing.T) {
 	f := newFixture(t)
 	typeKey(f.app, '3', "3")
 	sendKey(f.app, tea.KeyTab)
-	if f.app.Focus() != tui.PanelRuns {
+	if f.app.Focus() != PanelRuns {
 		t.Fatalf("focus = %s", f.app.Focus())
 	}
 	sendKey(f.app, tea.KeyEsc)
-	if f.app.Current() != ViewScope || f.app.Focus() != tui.PanelScope {
+	if f.app.Current() != ViewScope || f.app.Focus() != PanelScope {
 		t.Fatalf("back left %s/%s", f.app.Current(), f.app.Focus())
 	}
 	if strings.Contains(screen(f.app), "╭─ Findings") {
@@ -696,7 +696,7 @@ func TestCopyOnAFinishedRunUsesItsPlainTranscript(t *testing.T) {
 		t.Fatal(err)
 	}
 	e = waitFinished(t, f.app, e, 5*time.Second)
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	var out bytes.Buffer
 	f.app.Clipboard = &out
 	if !f.app.copySelected(false) {

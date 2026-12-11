@@ -6,7 +6,6 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/astr4liteEx/chainkit/tui"
 	"github.com/astr4liteEx/report-tui/internal/report"
 )
 
@@ -64,7 +63,7 @@ func TestProblemsFocusShowsProblemAndFooterHintsFollow(t *testing.T) {
 	if last := lastLine(out); !strings.Contains(last, "j/k move") || !strings.Contains(last, "validate") {
 		t.Fatalf("Problems footer = %q", last)
 	}
-	if f.app.Focus() != tui.PanelProblems || f.app.lastList != tui.PanelProblems {
+	if f.app.Focus() != PanelProblems || f.app.lastList != PanelProblems {
 		t.Fatalf("focus = %s, last list = %s", f.app.Focus(), f.app.lastList)
 	}
 }
@@ -73,7 +72,7 @@ func TestShiftTabFromFindingsFocusesRunsAndItsFooter(t *testing.T) {
 	f := newFixture(t)
 	sendKey(f.app, tea.KeyTab)
 	sendKey(f.app, tea.KeyTab)
-	if f.app.Focus() != tui.PanelRuns {
+	if f.app.Focus() != PanelRuns {
 		t.Fatalf("focus = %s", f.app.Focus())
 	}
 	out := screen(f.app)
@@ -87,7 +86,7 @@ func TestEachViewRemembersItsFocusedPanel(t *testing.T) {
 	sendKey(f.app, tea.KeyTab) // Problems
 	typeKey(f.app, '3', "3")
 	typeKey(f.app, '1', "1")
-	if f.app.Current() != ViewFindings || f.app.Focus() != tui.PanelProblems {
+	if f.app.Current() != ViewFindings || f.app.Focus() != PanelProblems {
 		t.Fatalf("view/focus = %s/%s", f.app.Current(), f.app.Focus())
 	}
 	if !strings.Contains(screen(f.app), "S-99 is not in scope.csv") {
@@ -110,7 +109,7 @@ func TestViewKeysSwitchAndRepressFocusesTheMainPanel(t *testing.T) {
 		t.Fatalf("4 did not show Evidence:\n%s", screen(f.app))
 	}
 	typeKey(f.app, '4', "4")
-	if f.app.Focus() != tui.PanelEvidence {
+	if f.app.Focus() != PanelEvidence {
 		t.Fatalf("pressing 4 again did not focus its main panel: %s", f.app.Focus())
 	}
 	typeKey(f.app, '1', "1")

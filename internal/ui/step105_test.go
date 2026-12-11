@@ -84,7 +84,7 @@ func TestHistorySavesRunsAndALaterSessionReadsThemBack(t *testing.T) {
 	if line := lineWith(rawHome, "later"); !strings.Contains(line, "\x1b[2m") {
 		t.Fatalf("an earlier session's run is not dimmed:\n%q", line)
 	}
-	again.app.setFocus(tui.PanelRuns)
+	again.app.setFocus(PanelRuns)
 	out = again.app.View()
 	if !strings.Contains(out, "later-output") {
 		t.Fatalf("saved transcript not shown:\n%s", out)
@@ -115,7 +115,7 @@ chains:
 	finishNamed(t, f.app, e)
 
 	again := reopen(t, f, path, hist)
-	again.app.setFocus(tui.PanelRuns)
+	again.app.setFocus(PanelRuns)
 	again.app.rerunSelected()
 	if again.app.Palette == nil || again.app.Palette.Form == nil {
 		t.Fatal("rerun did not open the form")
@@ -136,7 +136,7 @@ func TestRerunExplainsALiveRunOrAChainThatIsGone(t *testing.T) {
 	path := writeConfig(t, f, "history: { max_runs: 20 }\nchains:\n  waits:\n    steps: ['sleep 30']\n")
 	f.app.OpenHistory(hist)
 	e := startNamedChain(t, f.app, "waits")
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	f.app.rerunSelected()
 	if !strings.Contains(f.app.toast, "still running") {
 		t.Fatalf("live rerun toast = %q", f.app.toast)
@@ -151,7 +151,7 @@ func TestRerunExplainsALiveRunOrAChainThatIsGone(t *testing.T) {
 		t.Fatal(err)
 	}
 	again := reopen(t, f, path, hist)
-	again.app.setFocus(tui.PanelRuns)
+	again.app.setFocus(PanelRuns)
 	for _, entry := range again.app.Runs.Entries {
 		if entry.Chain == "gone" {
 			again.app.Runs.SelectID(entry.ID)
@@ -174,7 +174,7 @@ func TestRerunRestoresAPluginsArgumentLine(t *testing.T) {
 	if e.SavedKey == "" {
 		t.Fatal("plugin run not saved")
 	}
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	f.app.rerunSelected()
 	if f.app.Palette == nil || f.app.Palette.Args == nil || f.app.Palette.Args.Text != "world" {
 		t.Fatalf("argument line = %+v", f.app.Palette)
@@ -232,7 +232,7 @@ func TestExportWritesPlainTextAndAsksBeforeOverwrite(t *testing.T) {
 	if e == nil {
 		t.Fatal("run missing")
 	}
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	out := t.TempDir()
 	file := filepath.Join(out, "listing.txt")
 	f.app.askExport()
@@ -614,7 +614,7 @@ chains:
 	if out := screen(f.app); !strings.Contains(out, "Runs · 2 new · 1 ✘") {
 		t.Fatalf("title missing dots:\n%s", out)
 	}
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	out := screen(f.app)
 	if !strings.Contains(out, "Runs · 1 new") {
 		t.Fatalf("the selected run was not seen:\n%s", out)
@@ -635,7 +635,7 @@ func TestXDeletesAFinishedRunFromTheListAndHistory(t *testing.T) {
 	f.app.OpenHistory(t.TempDir())
 	e := startNamedChain(t, f.app, "one")
 	finishNamed(t, f.app, e)
-	f.app.setFocus(tui.PanelRuns)
+	f.app.setFocus(PanelRuns)
 	typeKey(f.app, 'x', "x")
 	if !strings.Contains(f.app.ConfirmPrompt(), "delete run") {
 		t.Fatalf("prompt = %q", f.app.ConfirmPrompt())
@@ -799,7 +799,7 @@ func TestAnEarlierRunsPaneShowsTheEndOfItsTranscript(t *testing.T) {
 		t.Fatal(err)
 	}
 	again := reopen(t, f, path, hist)
-	again.app.setFocus(tui.PanelRuns)
+	again.app.setFocus(PanelRuns)
 	out := screen(again.app)
 	if !strings.Contains(out, "line-300") || strings.Contains(out, "line-1 ") {
 		t.Fatalf("pane did not show the transcript's end:\n%s", out)
@@ -865,15 +865,15 @@ func TestSixelImagesAskForAFullRedrawWhenHiddenOrShown(t *testing.T) {
 func TestCheckerAndRerunKeysAreBoundAndNotInert(t *testing.T) {
 	f := newFixture(t)
 	f.app.commands = &commandListing{Ready: true, Commands: report.Commands{}}
-	if act, ok := f.app.Bindings.Action(tui.KeyFrom(tea.KeyPressMsg{Code: 'c', Text: "c"}), tui.PanelFindings); !ok || act != tui.ActionCheck {
+	if act, ok := f.app.Bindings.Action(tui.KeyFrom(tea.KeyPressMsg{Code: 'c', Text: "c"}), PanelFindings); !ok || act != ActionCheck {
 		t.Fatalf("c = %v %v", act, ok)
 	}
 	typeKey(f.app, 'c', "c")
 	if !strings.Contains(f.app.toast, "no checker plugins") {
 		t.Fatalf("c was inert: %q", f.app.toast)
 	}
-	f.app.setFocus(tui.PanelRuns)
-	if act, ok := f.app.Bindings.Action(tui.KeyFrom(tea.KeyPressMsg{Code: 'r', Text: "r"}), tui.PanelRuns); !ok || act != tui.ActionRerun {
+	f.app.setFocus(PanelRuns)
+	if act, ok := f.app.Bindings.Action(tui.KeyFrom(tea.KeyPressMsg{Code: 'r', Text: "r"}), PanelRuns); !ok || act != ActionRerun {
 		t.Fatalf("r = %v %v", act, ok)
 	}
 }

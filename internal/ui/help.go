@@ -53,7 +53,7 @@ func (a *App) helpLines() []string {
 	var lines []string
 	var order []string
 	groups := map[string][]string{}
-	for _, d := range tui.RptTUICatalog() {
+	for _, d := range Catalog() {
 		keys := a.Bindings.Keys(d.Action)
 		if len(keys) == 0 {
 			continue

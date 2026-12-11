@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/astr4liteEx/chainkit/tui"
 	"github.com/astr4liteEx/report-tui/internal/history"
 	"github.com/astr4liteEx/report-tui/internal/notify"
 	"github.com/astr4liteEx/report-tui/internal/run"
@@ -70,7 +69,7 @@ func (a *App) runWatched(e *Entry) bool {
 	if a.Runs.TakeoverID != 0 {
 		return a.Runs.TakeoverID == e.ID
 	}
-	return a.focus == tui.PanelRuns && a.Runs.Selected() != nil && a.Runs.Selected().ID == e.ID
+	return a.focus == PanelRuns && a.Runs.Selected() != nil && a.Runs.Selected().ID == e.ID
 }
 
 // pendingEnd is a run end held back while a raw takeover owns the terminal.

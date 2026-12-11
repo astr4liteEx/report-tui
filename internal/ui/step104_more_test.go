@@ -185,7 +185,7 @@ func TestDisplayTakeoverAndEphemeralReturnFocus(t *testing.T) {
 	if f.app.Runs.Entry(e.ID) != nil {
 		t.Fatal("ephemeral run stayed")
 	}
-	if f.app.Focus() != tui.PanelFindings {
+	if f.app.Focus() != PanelFindings {
 		t.Fatalf("focus = %s", f.app.Focus())
 	}
 }
@@ -201,7 +201,7 @@ func TestEditorArgvAndPluginSettingsEmpty(t *testing.T) {
 	}
 	f := newFixture(t)
 	f.app.commands = &commandListing{Ready: true}
-	f.app.act(tui.ActionPluginSettings)
+	f.app.act(ActionPluginSettings)
 	if !strings.Contains(f.app.toast, "no plugins installed") {
 		t.Fatalf("toast = %q", f.app.toast)
 	}
@@ -210,7 +210,7 @@ func TestEditorArgvAndPluginSettingsEmpty(t *testing.T) {
 func TestUnsafeConfigEditStaysInTheSession(t *testing.T) {
 	f := newFixture(t)
 	path := writeConfig(t, f, "theme: [charm]\n")
-	f.app.act(tui.ActionTheme)
+	f.app.act(ActionTheme)
 	f.app.themePickerKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	f.app.themePickerKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	data, _ := os.ReadFile(path)
@@ -293,7 +293,7 @@ func TestKeyGuideGolden(t *testing.T) {
 func TestThemePickerGolden(t *testing.T) {
 	f := newFixture(t)
 	writeConfig(t, f, "theme: light\n")
-	f.app.act(tui.ActionTheme)
+	f.app.act(ActionTheme)
 	golden(t, "theme-picker", maskRoot(screen(f.app), f.root))
 }
 
@@ -338,7 +338,7 @@ func TestThemeMapOverridesAndBadPreview(t *testing.T) {
 	_ = os.MkdirAll(dir, 0o755)
 	_ = os.WriteFile(filepath.Join(dir, "bad.yaml"), []byte("base: charm\ncolors:\n  accent: nope\n"), 0o644)
 	writeConfig(t, f, "theme:\n  base: charm\n  colors:\n    accent: '#ff0000'\n")
-	f.app.act(tui.ActionTheme)
+	f.app.act(ActionTheme)
 	// Select light: the map's overrides stay.
 	for f.app.ThemePicker.Names[f.app.ThemePicker.Sel] != "light" {
 		f.app.themePickerKey(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -352,7 +352,7 @@ func TestThemeMapOverridesAndBadPreview(t *testing.T) {
 		t.Fatalf("config = %q", data)
 	}
 	// A bad colour in a theme file is previewed with a reason.
-	f.app.act(tui.ActionTheme)
+	f.app.act(ActionTheme)
 	for f.app.ThemePicker.Names[f.app.ThemePicker.Sel] != "bad" {
 		f.app.themePickerKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	}

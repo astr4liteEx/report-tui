@@ -23,8 +23,8 @@ type paletteState struct {
 var unlistedActions = map[tui.Action]bool{
 	tui.ActionPalette: true, tui.ActionDown: true, tui.ActionUp: true,
 	tui.ActionTop: true, tui.ActionBottom: true, tui.ActionOpen: true,
-	tui.ActionBack: true, tui.ActionEdit: true, tui.ActionValidate: true,
-	tui.ActionLeaveRun: true, tui.ActionToggleTakeover: true,
+	tui.ActionBack: true, ActionEdit: true, ActionValidate: true,
+	ActionLeaveRun: true, ActionToggleTakeover: true,
 }
 
 // notImplemented is empty now that history, checkers and export act; it
@@ -53,12 +53,12 @@ func (a *App) paletteEntries() []tui.Entry {
 
 	user, hasUserEdit := config.FindChain(a.Chains, "edit")
 	if hasUserEdit {
-		e := tui.Entry{Kind: tui.ChainKind, Name: "edit", Summary: user.Description, Disabled: unmet(user.Needs)}
-		e.Key = written(tui.ActionEdit)
+		e := tui.Entry{Kind: ChainKind, Name: "edit", Summary: user.Description, Disabled: unmet(user.Needs)}
+		e.Key = written(ActionEdit)
 		out = append(out, e)
 	} else {
-		e := tui.Entry{Kind: tui.ChainKind, Name: "edit", Builtin: true,
-			Summary: "Open the selected finding or problem in your editor", Key: written(tui.ActionEdit)}
+		e := tui.Entry{Kind: ChainKind, Name: "edit", Builtin: true,
+			Summary: "Open the selected finding or problem in your editor", Key: written(ActionEdit)}
 		if _, ok := a.editTarget(); !ok {
 			e.Disabled = "edit: needs a finding or problem"
 		}
@@ -74,7 +74,7 @@ func (a *App) paletteEntries() []tui.Entry {
 		if !ok {
 			continue
 		}
-		e := tui.Entry{Kind: tui.ChainKind, Name: c.Name, Summary: c.Description, Builtin: true}
+		e := tui.Entry{Kind: ChainKind, Name: c.Name, Summary: c.Description, Builtin: true}
 		e.Key = written(tui.Action(b.Action))
 		switch c.Name {
 		case "remove-scope":
@@ -92,7 +92,7 @@ func (a *App) paletteEntries() []tui.Entry {
 		if c.Name == "edit" {
 			continue
 		}
-		e := tui.Entry{Kind: tui.ChainKind, Name: c.Name, Summary: c.Description}
+		e := tui.Entry{Kind: ChainKind, Name: c.Name, Summary: c.Description}
 		if why := unmet(c.Needs); why != "" {
 			e.Disabled = c.Name + ": " + why
 		}
@@ -113,23 +113,23 @@ func (a *App) paletteEntries() []tui.Entry {
 				continue
 			}
 			for _, f := range commandForms(c) {
-				e := tui.Entry{Kind: tui.RptKind, Name: f.Name, Summary: f.Summary, Args: f.Args, Fold: f.Fold}
+				e := tui.Entry{Kind: RptKind, Name: f.Name, Summary: f.Summary, Args: f.Args, Fold: f.Fold}
 				if f.Name == "validate" {
-					e.Key = written(tui.ActionValidate)
+					e.Key = written(ActionValidate)
 				}
 				out = append(out, e)
 			}
 		}
 	}
 
-	for _, d := range tui.RptTUICatalog() {
+	for _, d := range Catalog() {
 		if !d.Works || unlistedActions[d.Action] || notImplemented[d.Action] {
 			continue
 		}
 		if _, ok := config.BuiltinAction(string(d.Action)); ok {
 			continue
 		}
-		if d.Action == tui.ActionFixKeys && len(a.fixableTroubles()) == 0 {
+		if d.Action == ActionFixKeys && len(a.fixableTroubles()) == 0 {
 			continue
 		}
 		out = append(out, tui.Entry{Kind: tui.TUIActionKind, Name: string(d.Action), Summary: d.Summary, Key: written(d.Action)})
@@ -147,7 +147,7 @@ func (a *App) paletteRows() []tui.Row {
 		return nil
 	}
 	a.Palette.P.Entries = a.paletteEntries()
-	a.Palette.P.Kinds = tui.DefaultKinds()
+	a.Palette.P.Kinds = DefaultKinds()
 	a.Palette.P.Recent = a.Recent
 	a.Palette.P.Loading = a.paletteLoading()
 	// With an empty query, a used command is under Recent and still in its
@@ -352,7 +352,7 @@ func (a *App) paletteChoose(rows []tui.Row) {
 		return
 	}
 	switch entry.Kind {
-	case tui.ChainKind:
+	case ChainKind:
 		if entry.Builtin {
 			if action, ok := config.BuiltinAction(entry.Name); ok {
 				query := a.Palette.P.Query
@@ -377,7 +377,7 @@ func (a *App) paletteChoose(rows []tui.Row) {
 			return
 		}
 		a.chooseChain(c, nil)
-	case tui.PluginKind, tui.RptKind:
+	case PluginKind, RptKind:
 		a.Palette = nil
 		a.runLine(entry.ID(), "report "+entry.Name, entry.Name, "")
 	case tui.TUIActionKind:

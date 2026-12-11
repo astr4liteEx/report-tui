@@ -134,7 +134,7 @@ func TestPaletteGroupsFoldRankingAndRecents(t *testing.T) {
 	}
 	// stdin-only report commands get no rows.
 	for _, e := range f.app.Palette.P.Entries {
-		if e.Kind == tui.RptKind && strings.Contains(e.Name, "scope") {
+		if e.Kind == RptKind && strings.Contains(e.Name, "scope") {
 			t.Fatalf("stdin-only scope row offered: %+v", e)
 		}
 	}
@@ -156,7 +156,7 @@ func TestPalettePluginLoadingAndHelpFailure(t *testing.T) {
 	}
 	if len(f.app.paletteEntries()) != 0 && f.app.commands.Ready {
 		for _, e := range f.app.paletteEntries() {
-			if e.Kind == tui.PluginKind || e.Kind == tui.RptKind {
+			if e.Kind == PluginKind || e.Kind == RptKind {
 				t.Fatalf("rows despite the failure: %+v", e)
 			}
 		}
@@ -483,7 +483,7 @@ func TestCustomFilePickerAndQuoting(t *testing.T) {
 	f.app.FilePicker = "echo 'my pick.txt'"
 	a := f.app
 	a.openPalette()
-	a.Palette.Args = tui.NewArgLine(tui.Entry{Kind: tui.PluginKind, Name: "x"}, "report")
+	a.Palette.Args = tui.NewArgLine(tui.Entry{Kind: PluginKind, Name: "x"}, "report")
 	a.pickFile(pickArgs)
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
@@ -507,7 +507,7 @@ func TestCustomFilePickerAndQuoting(t *testing.T) {
 func TestThemePickerWritesOnlyTheThemeLine(t *testing.T) {
 	f := newFixture(t)
 	path := writeConfig(t, f, "# keep this\ntheme: light # mine\nchains:\n  x:\n    steps: [echo]\n")
-	f.app.act(tui.ActionTheme)
+	f.app.act(ActionTheme)
 	if f.app.ThemePicker == nil {
 		t.Fatal("no theme picker")
 	}
@@ -532,7 +532,7 @@ func TestThemePickerWritesOnlyTheThemeLine(t *testing.T) {
 		t.Fatalf("theme = %s", f.app.Theme.Name)
 	}
 	// esc restores the configured theme.
-	f.app.act(tui.ActionTheme)
+	f.app.act(ActionTheme)
 	f.app.themePickerKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	f.app.themePickerKey(tea.KeyPressMsg{Code: tea.KeyEsc})
 	if f.app.Theme.Name != "terminal" {
@@ -767,7 +767,7 @@ esac`)
 	if !f.app.commands.Ready || len(f.app.commands.Plugins) != 1 {
 		t.Fatalf("commands = %+v", f.app.commands)
 	}
-	f.app.act(tui.ActionPluginSettings)
+	f.app.act(ActionPluginSettings)
 	if f.app.Palette == nil || f.app.Palette.Form == nil {
 		t.Fatal("no plugin form")
 	}

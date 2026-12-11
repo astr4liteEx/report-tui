@@ -43,15 +43,15 @@ func (v ViewID) name() string {
 func (v ViewID) panels() []tui.Panel {
 	switch v {
 	case ViewFindings:
-		return []tui.Panel{tui.PanelFindings, tui.PanelProblems, tui.PanelRuns}
+		return []tui.Panel{PanelFindings, PanelProblems, PanelRuns}
 	case ViewPages:
-		return []tui.Panel{tui.PanelPages, tui.PanelProblems, tui.PanelRuns}
+		return []tui.Panel{PanelPages, PanelProblems, PanelRuns}
 	case ViewScope:
-		return []tui.Panel{tui.PanelScope, tui.PanelRuns}
+		return []tui.Panel{PanelScope, PanelRuns}
 	case ViewEvidence:
-		return []tui.Panel{tui.PanelEvidence, tui.PanelRuns}
+		return []tui.Panel{PanelEvidence, PanelRuns}
 	}
-	return []tui.Panel{tui.PanelRuns}
+	return []tui.Panel{PanelRuns}
 }
 
 func (v ViewID) has(panel tui.Panel) bool {
@@ -89,7 +89,7 @@ func (a *App) setView(view ViewID) {
 // setFocus focuses panel, or the view's main panel when this view doesn't
 // show it.
 func (a *App) setFocus(panel tui.Panel) {
-	if panel != tui.PanelEvidence {
+	if panel != PanelEvidence {
 		a.hideImage()
 	}
 	if !a.current.has(panel) {
@@ -97,7 +97,7 @@ func (a *App) setFocus(panel tui.Panel) {
 	}
 	a.focus = panel
 	a.viewFocus[int(a.current)] = panel
-	if panel == tui.PanelFindings || panel == tui.PanelProblems {
+	if panel == PanelFindings || panel == PanelProblems {
 		a.lastList = panel
 	}
 	a.expanded = false
@@ -105,7 +105,7 @@ func (a *App) setFocus(panel tui.Panel) {
 	if e := a.Runs.Selected(); e != nil {
 		e.Expanded = false
 	}
-	if panel == tui.PanelRuns {
+	if panel == PanelRuns {
 		a.Runs.Seen()
 	}
 }
@@ -128,17 +128,17 @@ func (a *App) focusStep(by int) {
 // listLen is the number of selectable rows in the focused panel.
 func (a *App) listLen() int {
 	switch a.focus {
-	case tui.PanelFindings:
+	case PanelFindings:
 		return len(a.Report.Findings)
-	case tui.PanelProblems:
+	case PanelProblems:
 		return len(a.Report.Problems)
-	case tui.PanelPages:
+	case PanelPages:
 		return len(a.Report.Pages)
-	case tui.PanelScope:
+	case PanelScope:
 		return len(a.Report.ScopeIDs())
-	case tui.PanelEvidence:
+	case PanelEvidence:
 		return len(a.Report.EvidenceFiles())
-	case tui.PanelRuns:
+	case PanelRuns:
 		return a.Runs.List.Len()
 	}
 	return 0
@@ -150,7 +150,7 @@ func (a *App) move(delta int) {
 		a.scrollBy(delta)
 		return
 	}
-	if a.focus == tui.PanelRuns {
+	if a.focus == PanelRuns {
 		a.Runs.List.Move(delta)
 		a.Runs.Seen()
 		a.resetExpanded()
@@ -170,7 +170,7 @@ func (a *App) moveTo(i int) {
 		}
 		return
 	}
-	if a.focus == tui.PanelRuns {
+	if a.focus == PanelRuns {
 		if i == 0 {
 			a.Runs.List.Top()
 		} else {
@@ -196,13 +196,13 @@ func (a *App) moveTo(i int) {
 // listSel names the cursor field for the focused list.
 func (a *App) listSel() string {
 	switch a.focus {
-	case tui.PanelPages:
+	case PanelPages:
 		return "pages"
-	case tui.PanelProblems:
+	case PanelProblems:
 		return "problems"
-	case tui.PanelScope:
+	case PanelScope:
 		return "scope"
-	case tui.PanelEvidence:
+	case PanelEvidence:
 		return "evidence"
 	default:
 		return "findings"
@@ -245,7 +245,7 @@ func (a *App) open() {
 		a.expanded = false
 		return
 	}
-	if a.focus == tui.PanelRuns {
+	if a.focus == PanelRuns {
 		a.openSelected()
 		return
 	}
@@ -261,14 +261,14 @@ func (a *App) open() {
 func (a *App) back() {
 	if a.expanded {
 		a.expanded = false
-		if a.focus == tui.PanelRuns {
+		if a.focus == PanelRuns {
 			if e := a.Runs.Selected(); e != nil {
 				e.Expanded = false
 			}
 		}
 		return
 	}
-	if a.focus == tui.PanelRuns {
+	if a.focus == PanelRuns {
 		if e := a.Runs.Selected(); e != nil {
 			e.Expanded = false
 		}

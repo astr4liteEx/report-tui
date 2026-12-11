@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/astr4liteEx/chainkit/tui"
 	"github.com/astr4liteEx/report-tui/internal/report"
 	"github.com/astr4liteEx/report/sdk"
 )
@@ -89,7 +88,7 @@ func (a *App) SelectionEnv() []string {
 				addPage(findPage(e.Owner))
 			}
 		}
-	} else if a.lastList == tui.PanelProblems {
+	} else if a.lastList == PanelProblems {
 		addProblem(a.selectedProblem())
 	} else {
 		addFinding(a.selectedFinding())
@@ -116,7 +115,7 @@ func (a *App) SelectionEnv() []string {
 // findingLine is the heading line of the section at the top of an expanded,
 // scrolled Findings preview; 1 otherwise.
 func (a *App) findingLine(f *sdk.Finding) int {
-	if a.current == ViewFindings && a.focus == tui.PanelFindings && a.expanded && a.scroll > 0 {
+	if a.current == ViewFindings && a.focus == PanelFindings && a.expanded && a.scroll > 0 {
 		p := a.preview()
 		if key, ok := headingAt(p.sections, a.scroll); ok {
 			if line := report.FindingSectionLine(f, key); line > 0 {
@@ -131,7 +130,7 @@ func (a *App) findingLine(f *sdk.Finding) int {
 // preview, else where the page's body starts.
 func (a *App) pageLine(p *sdk.Page) int {
 	body := report.PageBodyLine(p)
-	shown := a.current == ViewPages && a.focus == tui.PanelPages && a.expanded && a.scroll > 0
+	shown := a.current == ViewPages && a.focus == PanelPages && a.expanded && a.scroll > 0
 	if !shown {
 		return body
 	}

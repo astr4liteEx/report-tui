@@ -30,7 +30,7 @@ func (a *App) View() string {
 		}
 	}
 	if a.expanded {
-		if a.focus == tui.PanelRuns {
+		if a.focus == PanelRuns {
 			if e := a.Runs.Selected(); e != nil && e.Expanded {
 				return a.transcriptView(e)
 			}
@@ -163,13 +163,13 @@ func (a *App) headerLines(width int) []string {
 		key := ""
 		switch v {
 		case ViewFindings:
-			key = keys(tui.ActionViewFindings)
+			key = keys(ActionViewFindings)
 		case ViewPages:
-			key = keys(tui.ActionViewPages)
+			key = keys(ActionViewPages)
 		case ViewScope:
-			key = keys(tui.ActionViewScope)
+			key = keys(ActionViewScope)
 		case ViewEvidence:
-			key = keys(tui.ActionViewEvidence)
+			key = keys(ActionViewEvidence)
 		}
 		label := strings.TrimSpace(key + " " + v.name())
 		if v == a.current {
@@ -239,26 +239,26 @@ func (a *App) homeView() string {
 		mainH, probH, runsH := a.leftHeights(f)
 		var main string
 		if a.current == ViewPages {
-			main = a.panel("Pages", a.focus == tui.PanelPages, leftW, mainH, f.pad, a.pageRows(boxRows(mainH, f.pad), leftW-4))
+			main = a.panel("Pages", a.focus == PanelPages, leftW, mainH, f.pad, a.pageRows(boxRows(mainH, f.pad), leftW-4))
 		} else {
-			main = a.panel(a.findingsTitle(), a.focus == tui.PanelFindings, leftW, mainH, f.pad, a.findingRows(boxRows(mainH, f.pad), leftW-4))
+			main = a.panel(a.findingsTitle(), a.focus == PanelFindings, leftW, mainH, f.pad, a.findingRows(boxRows(mainH, f.pad), leftW-4))
 		}
 		left = append(left, strings.Split(main, "\n")...)
-		left = append(left, strings.Split(a.panel("Problems", a.focus == tui.PanelProblems, leftW, probH, f.pad, a.problemRows(boxRows(probH, f.pad), leftW-4)), "\n")...)
-		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == tui.PanelRuns, leftW, runsH, f.pad, a.runRows(boxRows(runsH, f.pad), leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel("Problems", a.focus == PanelProblems, leftW, probH, f.pad, a.problemRows(boxRows(probH, f.pad), leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == PanelRuns, leftW, runsH, f.pad, a.runRows(boxRows(runsH, f.pad), leftW-4)), "\n")...)
 	default:
 		mainH, runsH := a.mainHeights(f)
 		var main string
 		if a.current == ViewScope {
-			main = a.panel(a.scopeTitle(), a.focus == tui.PanelScope, leftW, mainH, f.pad, a.scopeRows(boxRows(mainH, f.pad), leftW-4))
+			main = a.panel(a.scopeTitle(), a.focus == PanelScope, leftW, mainH, f.pad, a.scopeRows(boxRows(mainH, f.pad), leftW-4))
 		} else {
-			main = a.panelBottom("Evidence", a.evidenceCountsText(), a.focus == tui.PanelEvidence, leftW, mainH, f.pad, a.evidenceRows(boxRows(mainH, f.pad), leftW-4))
+			main = a.panelBottom("Evidence", a.evidenceCountsText(), a.focus == PanelEvidence, leftW, mainH, f.pad, a.evidenceRows(boxRows(mainH, f.pad), leftW-4))
 		}
 		left = append(left, strings.Split(main, "\n")...)
-		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == tui.PanelRuns, leftW, runsH, f.pad, a.runRows(boxRows(runsH, f.pad), leftW-4)), "\n")...)
+		left = append(left, strings.Split(a.panel(a.runsTitle(), a.focus == PanelRuns, leftW, runsH, f.pad, a.runRows(boxRows(runsH, f.pad), leftW-4)), "\n")...)
 	}
 
-	if a.focus == tui.PanelRuns {
+	if a.focus == PanelRuns {
 		right = strings.Split(a.runPanel(rightW, bodyH, f.pad), "\n")
 	} else {
 		right = strings.Split(a.previewPanel(rightW, bodyH, f.pad, false), "\n")
@@ -325,13 +325,13 @@ func (a *App) previewPanel(width, height, pad int, full bool) string {
 	if len(lines) == 0 && len(p.lines) == 0 {
 		lines = append(lines, a.Theme.Muted("Nothing selected."))
 	}
-	return a.panel(title, full || a.focus != tui.PanelRuns, width, height, pad, lines)
+	return a.panel(title, full || a.focus != PanelRuns, width, height, pad, lines)
 }
 
 func (a *App) runPanel(width, height, pad int) string {
 	e := a.Runs.Selected()
 	if e == nil {
-		return a.panel("Run", a.focus == tui.PanelRuns, width, height, pad, []string{a.Theme.Muted("No run selected.")})
+		return a.panel("Run", a.focus == PanelRuns, width, height, pad, []string{a.Theme.Muted("No run selected.")})
 	}
 	text := a.transcriptOf(e)
 	if e.Run != nil {
@@ -353,7 +353,7 @@ func (a *App) runPanel(width, height, pad int) string {
 		}
 	}
 	title := a.runPaneTitle(e)
-	return a.panel(title, a.focus == tui.PanelRuns, width, height, pad, lines)
+	return a.panel(title, a.focus == PanelRuns, width, height, pad, lines)
 }
 
 func (a *App) footerLine(width int) string {
@@ -367,7 +367,7 @@ func (a *App) footerLine(width int) string {
 		return cut(a.Theme.Muted("keys go to the run · ctrl-g leave · ctrl-t takeover"), width)
 	}
 	if a.expanded {
-		if a.focus == tui.PanelRuns {
+		if a.focus == PanelRuns {
 			return cut(a.Theme.Muted("j/k scroll · esc back · q quit"), width)
 		}
 		return cut(a.Theme.Muted("j/k scroll · esc back · q quit"), width)
@@ -381,21 +381,21 @@ func (a *App) footerLine(width int) string {
 	}
 	var hints []string
 	switch a.focus {
-	case tui.PanelFindings:
+	case PanelFindings:
 		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "n/s/d write", "e edit", "v validate", "q quit"}
-	case tui.PanelPages:
+	case PanelPages:
 		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "n/d write", "e edit", "q quit"}
-	case tui.PanelScope:
+	case PanelScope:
 		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "n/d write", "e edit", "q quit"}
-	case tui.PanelEvidence:
+	case PanelEvidence:
 		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "a/P write"}
 		if e := a.selectedEvidence(); e != nil && e.Record.File != "" && isTextFile(e.Record.File) {
 			hints = append(hints, "e edit")
 		}
 		hints = append(hints, "q quit")
-	case tui.PanelProblems:
+	case PanelProblems:
 		hints = []string{key(tui.ActionPalette) + " palette", key(tui.ActionHelp) + " help", "enter open", "j/k move", "e edit", "v validate", "q quit"}
-	case tui.PanelRuns:
+	case PanelRuns:
 		if e := a.Runs.Selected(); e == nil || e.IsLive() {
 			hints = []string{"enter keys", "f takeover", "x kill", "tab focus", "q quit"}
 		} else {

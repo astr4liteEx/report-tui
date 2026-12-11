@@ -188,8 +188,8 @@ func New(root string) *App {
 	a := newApp(root, report.Empty(root), nil)
 	// With no report to look at, keys start in Runs, as they always have for
 	// the terminal-host tests.
-	a.focus = tui.PanelRuns
-	a.viewFocus[int(ViewFindings)] = tui.PanelRuns
+	a.focus = PanelRuns
+	a.viewFocus[int(ViewFindings)] = PanelRuns
 	return a
 }
 
@@ -206,8 +206,8 @@ func NewWithReport(root string, view *report.ReportView, client *report.Client) 
 		}
 	}
 	a := newApp(root, view, client)
-	a.focus = tui.PanelFindings
-	a.viewFocus[int(ViewFindings)] = tui.PanelFindings
+	a.focus = PanelFindings
+	a.viewFocus[int(ViewFindings)] = PanelFindings
 	if len(view.Errors) > 0 {
 		a.toast = strings.Join(view.Errors, "; ")
 	}
@@ -226,7 +226,7 @@ func newApp(root string, view *report.ReportView, client *report.Client) *App {
 		Theme:        theme,
 		Profile:      profile,
 		Config:       cfg,
-		Bindings:     tui.NewBindings(tui.RptTUICatalog(), nil, nil),
+		Bindings:     tui.NewBindings(Catalog(), nil, nil),
 		Runs:         NewRuns(),
 		Width:        80, Height: 24,
 		Now:            time.Now,
@@ -237,7 +237,7 @@ func newApp(root string, view *report.ReportView, client *report.Client) *App {
 		CheckerTimeout: 5 * time.Minute,
 		ImageEnv:       os.Getenv,
 		current:        ViewFindings,
-		lastList:       tui.PanelFindings,
+		lastList:       PanelFindings,
 		EditorVisual:   os.Getenv("VISUAL"),
 		EditorEditor:   os.Getenv("EDITOR"),
 	}
@@ -298,7 +298,7 @@ func (a *App) leftWidth() int { return a.leftWidthFor(a.Width) }
 func (a *App) AttachTerminal(t *terminal.Terminal) {
 	a.Terminal = t
 	var toggle []byte
-	for _, k := range a.Bindings.Keys(tui.ActionToggleTakeover) {
+	for _, k := range a.Bindings.Keys(ActionToggleTakeover) {
 		if b, ok := k.Byte(); ok {
 			toggle = append(toggle, b)
 		}
@@ -397,8 +397,8 @@ func (a *App) spawnLaunch(label string, launch *run.Launch, display Display, scr
 	a.Runs.Sync()
 	a.Runs.SelectID(e.ID)
 	a.Runs.Keys = true
-	a.focus = tui.PanelRuns
-	a.viewFocus[int(a.current)] = tui.PanelRuns
+	a.focus = PanelRuns
+	a.viewFocus[int(a.current)] = PanelRuns
 	a.expanded = false
 	a.Runs.signalDirty()
 	if display.Takeover {
@@ -426,7 +426,7 @@ func (a *App) Tick() bool {
 	changed = a.pollNotify() || changed
 	changed = a.pollCheckers() || changed
 	changed = a.expireNotices() || changed
-	if a.focus == tui.PanelRuns && a.Focused {
+	if a.focus == PanelRuns && a.Focused {
 		a.Runs.Seen()
 	}
 	// A picker run ends before the others: its output fills a field and the
@@ -502,7 +502,7 @@ func (a *App) Tick() bool {
 			if a.Runs.TakeoverID == id {
 				a.LeaveTakeover()
 			}
-			if a.focus == tui.PanelRuns {
+			if a.focus == PanelRuns {
 				a.setFocus(focus)
 			}
 		}
@@ -604,9 +604,9 @@ func (a *App) HandleKey(msg tea.KeyPressMsg) bool {
 	if target := a.Runs.KeyTarget(); target != nil {
 		if action, ok := a.Bindings.RunAction(tui.KeyFrom(msg)); ok {
 			switch action {
-			case tui.ActionLeaveRun:
+			case ActionLeaveRun:
 				a.LeaveRun()
-			case tui.ActionToggleTakeover:
+			case ActionToggleTakeover:
 				a.ToggleTakeover()
 			default:
 				target.Run.SendKey(msg)
@@ -636,13 +636,13 @@ func (a *App) act(action tui.Action) {
 		a.openPalette()
 	case tui.ActionHelp:
 		a.openHelp()
-	case tui.ActionTheme:
+	case ActionTheme:
 		a.openThemePicker()
-	case tui.ActionReloadConfig:
+	case ActionReloadConfig:
 		a.reloadConfig()
-	case tui.ActionFixKeys:
+	case ActionFixKeys:
 		a.openGuide()
-	case tui.ActionPluginSettings:
+	case ActionPluginSettings:
 		a.pluginSettings()
 	case tui.ActionQuit:
 		if a.AnyLive() {
@@ -650,19 +650,19 @@ func (a *App) act(action tui.Action) {
 		} else {
 			a.shouldQuit = true
 		}
-	case tui.ActionViewFindings:
+	case ActionViewFindings:
 		a.setView(ViewFindings)
-	case tui.ActionViewPages:
+	case ActionViewPages:
 		a.setView(ViewPages)
-	case tui.ActionViewScope:
+	case ActionViewScope:
 		a.setView(ViewScope)
-	case tui.ActionViewEvidence:
+	case ActionViewEvidence:
 		a.setView(ViewEvidence)
 	case tui.ActionFocusNext:
 		a.focusStep(1)
 	case tui.ActionFocusPrev:
 		a.focusStep(-1)
-	case tui.ActionValidate:
+	case ActionValidate:
 		a.validate()
 	case tui.ActionDown:
 		a.move(1)
@@ -676,31 +676,31 @@ func (a *App) act(action tui.Action) {
 		a.open()
 	case tui.ActionBack:
 		a.back()
-	case tui.ActionTakeover:
-		if e := a.Runs.SelectedLive(); e != nil && a.focus == tui.PanelRuns {
+	case ActionTakeover:
+		if e := a.Runs.SelectedLive(); e != nil && a.focus == PanelRuns {
 			a.EnterTakeover(e)
 		}
-	case tui.ActionKillOrDelete:
-		if a.focus == tui.PanelRuns {
+	case ActionKillOrDelete:
+		if a.focus == PanelRuns {
 			a.killOrDelete()
 		}
-	case tui.ActionRerun:
+	case ActionRerun:
 		a.rerunSelected()
-	case tui.ActionEdit:
+	case ActionEdit:
 		a.editAction()
-	case tui.ActionNewFinding, tui.ActionSetSeverity, tui.ActionRemoveFinding,
-		tui.ActionNewPage, tui.ActionRemovePage, tui.ActionAddScope,
-		tui.ActionRemoveScope, tui.ActionAddEvidence, tui.ActionPruneEvidence:
+	case ActionNewFinding, ActionSetSeverity, ActionRemoveFinding,
+		ActionNewPage, ActionRemovePage, ActionAddScope,
+		ActionRemoveScope, ActionAddEvidence, ActionPruneEvidence:
 		a.writeAction(action)
 	case tui.ActionCopy:
 		a.copySelected(false)
 	case tui.ActionCopyRef:
 		a.copySelected(true)
-	case tui.ActionCheck:
+	case ActionCheck:
 		a.runCheckers()
-	case tui.ActionClearHistory:
+	case ActionClearHistory:
 		a.askClearHistory()
-	case tui.ActionExport:
+	case ActionExport:
 		a.askExport()
 	}
 }
