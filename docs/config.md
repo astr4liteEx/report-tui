@@ -34,7 +34,7 @@ chains:
 ## Chains
 
 `chains:` holds commands keyed by name, in palette order. A name is lowercase
-letters, digits and hyphens. It may not be an report built-in or a plugin name;
+letters, digits and hyphens. It may not be a report built-in or a plugin name;
 such a chain is left out with a toast once `report help` lists them.
 
 | Key | Value |
@@ -53,8 +53,8 @@ A step is a line or `{ run: <line>, allow_failure: true }`. Steps run in order
 in one terminal in the report folder; with two or more, each gets a
 `── step N/M: <line>` header. The chain stops at the first failure and is
 marked `✘ step N: <code>`; an allowed failure prints
-`── step N/M failed (<code>), continuing`. `report` in a step is the report report-tui
-uses. Parameters reach the steps as environment variables; `RUN_TMP` is a
+`── step N/M failed (<code>), continuing`. `report` in a step is the report binary that
+report-tui uses. Parameters reach the steps as environment variables; `RUN_TMP` is a
 scratch folder deleted when the run ends.
 
 `chains.d/*.yaml` and `*.yml` beside the config add chains in file-name order

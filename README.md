@@ -1,11 +1,10 @@
 # report-tui (Go rewrite)
 
-This repository is the Go rewrite of the Rust `report-tui`. It is part of the
-tools rebuild described in `PLAN.md` in the `refactor` worktree, and will
-replace the Rust implementation in `../util/rpt-tui` (historical name) when the rebuild is
-accepted.
+This repository is the Go rewrite of the historical Rust `report-tui`. It is
+part of the tools rebuild described in `PLAN.md` in the `refactor` worktree,
+and replaces that implementation when the rebuild is accepted.
 
-**Status: step 05.4.** Report discovery, `--describe`, the Findings and
+**Status: implemented.** Report discovery, `--describe`, the Findings and
 Problems, Pages, Scope and Evidence views, their navigation and previews, and
 the selection variables runs get are implemented. The command palette, chains
 and their forms, the file and scope pickers, `config.yaml`, `chains.d`, keys

@@ -1,5 +1,5 @@
-// Package report reads one report report through report itself. Every record comes
-// from an report command's JSON Lines output; the TUI never reads report files to
+// Package report reads one report through report itself. Every record comes
+// from a report command's JSON Lines output; the TUI never reads report files to
 // learn what is in a report.
 package report
 

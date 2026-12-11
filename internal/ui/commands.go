@@ -70,7 +70,7 @@ func (a *App) startCommandListing() {
 }
 
 // pollCommands takes the answer once it arrives, then leaves out chains named
-// like an report built-in or a plugin and says why.
+// like a report built-in or a plugin and says why.
 func (a *App) pollCommands() bool {
 	l := a.commands
 	if l == nil || (l.Ready && l.Failed) || l.ch == nil {
