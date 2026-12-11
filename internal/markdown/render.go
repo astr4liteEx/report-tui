@@ -24,10 +24,21 @@ type run struct {
 }
 
 // Render lays out md as lines at width cells. A nonpositive width does not
-// wrap. Fenced code is kept as written and not wrapped, as in the Rust
-// previews.
+// wrap. A theme with colour and a document the stylesheet preserves is drawn
+// by Glamour; fences, tables, images, HTML, quotes, rules and a no-colour
+// terminal use the deterministic plain renderer. Fenced code is kept as written and
+// not wrapped, as in the Rust previews.
 func Render(md string, t *tui.Theme, width int) []Line {
 	md = term.CleanBlock(md)
+	if lines, ok := renderGlamour(md, t, width); ok {
+		return lines
+	}
+	return renderPlain(md, t, width)
+}
+
+// renderPlain is the fallback renderer: no dependency on terminal colours and
+// deterministic for the same input.
+func renderPlain(md string, t *tui.Theme, width int) []Line {
 	lines := strings.Split(md, "\n")
 	var out []Line
 	blank := func() {
@@ -174,13 +185,12 @@ func listMarker(line string) string {
 	if len(line) >= 2 && (line[0] == '-' || line[0] == '*' || line[0] == '+') && line[1] == ' ' {
 		return "•"
 	}
-	for i := 0; i < len(line) && i < 4; i++ {
-		if line[i] < '0' || line[i] > '9' {
-			break
-		}
-		if i > 0 && (line[i] == '.' || line[i] == ')') && i+1 < len(line) && line[i+1] == ' ' {
-			return line[:i+1]
-		}
+	i := 0
+	for i < len(line) && i < 4 && line[i] >= '0' && line[i] <= '9' {
+		i++
+	}
+	if i > 0 && i+1 < len(line) && (line[i] == '.' || line[i] == ')') && line[i+1] == ' ' {
+		return line[:i+1]
 	}
 	return ""
 }

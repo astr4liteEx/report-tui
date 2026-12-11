@@ -87,6 +87,7 @@ Sources are marked:
 - [x] A failed read never turns the panel into a clean-looking empty report: the last good data stays and the part is marked stale in the header, or a first failed read is marked unavailable, then the mark clears on a complete read. [test: internal/ui/step053_test.go, test: tests/report_client.rs]
 - [x] Problem records from a checker are joined with `report validate`'s problems once, without duplicate identical problems. [test: tests/report_client.rs]
 - [x] Finding and page previews render Markdown: emphasis, lists, links, tables and fenced code. [README]
+- [x] A coloured theme renders the supported Markdown through Glamour; a no-colour theme and code, table, image, HTML, quote and rule documents use the plain fallback, whose text matches for supported Markdown. [test: internal/markdown/glamour_test.go]
 - [x] Image links in previews show as a caption and file path instead of raw Markdown. [test: tests/markdown_preview.rs]
 - [x] Code blocks in a known language are syntax-highlighted in the theme's colours; unknown languages stay in the code colour. [README, test: tests/markdown_preview.rs]
 - [x] Without colour, code is plain but comments keep their italics, fences stay, and surrounding text is unchanged. [test: tests/markdown_preview.rs]
@@ -243,7 +244,7 @@ Sources are marked:
 
 - [x] Parameter names are letters, digits and `_`, not starting with a digit, and become environment variables of the same name. [config]
 - [x] Kinds are `text`, `file`, `scope`, `choice` and `flag`; unknown kinds break that chain. [config]
-- [x] `glob` belongs to `file`; without `/` it matches file names at any depth, with `/` it is the path from the report folder. [config, test: tests/file_picker.rs]
+- [x] `glob` belongs to `file`; without `/` it matches file names at any depth, with `/` it is the path from the report folder. It uses `path.Match`: `*` and `?` stay in one segment, `[a-z]` classes and `\` escapes work, `**` is not recursive, and a malformed pattern is a toast with no files. [config, test: internal/ui/step054_test.go]
 - [x] `choice` has `options` and its default must be one of them; a `flag` default is `true`/`false` or `yes`/`no`. [config, test: tests/config_rules.rs]
 - [x] A parameter is required unless it has a default or `optional: true`; an empty required field is marked and nothing runs. [config, test: tests/chains_ui.rs]
 - [x] `remember: true` starts from the last value used in this report, including in a later session. [config, test: tests/history_ui.rs]

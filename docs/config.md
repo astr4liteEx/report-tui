@@ -92,7 +92,10 @@ file remains usable when it has neither.
 A parameter name is letters, digits and `_`, not starting with a digit. Kinds
 are `text`, `file`, `scope`, `choice` and `flag`. `glob` belongs to `file`:
 without `/` it matches file names at any depth, with `/` the path from the
-report folder. A `choice` needs `options` and its default must be one of them;
+report folder. It uses `path.Match` syntax: `*` and `?` stay inside one path
+segment, `[a-z]` classes and `\` escapes work, and `**` is not recursive. A
+malformed pattern is a toast and offers no files. A `choice` needs `options`
+and its default must be one of them;
 a `flag` is `yes` or `no` and starts at `no`. A parameter is required unless it
 has a default or `optional: true`.
 
@@ -147,7 +150,8 @@ and high stay bold. Runs are told the theme's text and background.
 The default is `fzf` when it is on `PATH`, else a built-in list that filters as
 you type. `file_picker:` is a command line that gets the matching files on
 stdin; its first stdout line is the value when it exits 0, and a failure leaves
-the field unchanged.
+the field unchanged. Matching uses `path.Match` as above; a malformed `glob`
+is reported once when the picker opens and no files are offered.
 
 ## History
 

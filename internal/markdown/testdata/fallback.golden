@@ -1,0 +1,13 @@
+## Overall risk
+
+Name   │ Value                        
+───────┼──────────────────────────────
+impact │ account takeover with a long 
+       │ explanation that must fit    
+
+[img] login bypass (evidence/login.png)
+
+```python
+# encode first
+name = "quoted"
+```

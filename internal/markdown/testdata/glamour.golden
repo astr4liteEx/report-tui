@@ -1,0 +1,9 @@
+## Overall risk
+
+Encode all output and more.
+
+1. HTML-encode in templates
+2. Set a CSP (https://e.test/csp)
+
+• bullet long enough to wrap at this
+  narrow width for sure
