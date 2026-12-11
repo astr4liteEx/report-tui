@@ -168,3 +168,39 @@ func TestConfigEditsWaitForTheWriterLock(t *testing.T) {
 		t.Fatalf("config = %q, %v", data, err)
 	}
 }
+
+func TestRefreshRunsOffTheUpdateLoopAndANewerReadWins(t *testing.T) {
+	f := newFixture(t)
+	slow := filepath.Join(t.TempDir(), "slow")
+	if err := os.WriteFile(slow, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SLOW", slow)
+	f.app.Client = step106Client(t, f, `if [ "$1" = validate ] && [ "$2" = --records ]; then
+  echo '{"kind":"config","schema_version":3,"format":2,"severities":["high"],"sections":{"description":"Description"},"required_sections":["description"],"pages":["findings"]}'
+  if [ -e "$SLOW" ]; then sleep 1; echo '{"kind":"finding","schema_version":3,"id":"F-001","title":"Old","severity":"high","sections":{"description":"d"},"rev":"r1"}'; exit 0; fi
+  echo '{"kind":"finding","schema_version":3,"id":"F-002","title":"New","severity":"high","sections":{"description":"d"},"rev":"r2"}'
+  exit 0
+fi
+case "$*" in
+*"version --json"*) echo '`+step106Version+`'; exit 0;;
+*) echo "unexpected: $*" >&2; exit 2;;
+esac`)
+	f.app.startRefresh()
+	if !f.app.refreshing {
+		t.Fatal("the refresh did not start")
+	}
+	start := time.Now()
+	f.app.Tick()
+	if took := time.Since(start); took > 500*time.Millisecond {
+		t.Fatalf("the update loop waited for the read: %v", took)
+	}
+	if err := os.Remove(slow); err != nil {
+		t.Fatal(err)
+	}
+	f.app.startRefresh()
+	waitRefresh(t, f.app)
+	if len(f.app.Report.Findings) != 1 || f.app.Report.Findings[0].ID != "F-002" {
+		t.Fatalf("findings = %+v", f.app.Report.Findings)
+	}
+}

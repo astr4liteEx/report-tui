@@ -3,6 +3,7 @@
 package ui
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -162,8 +163,13 @@ type App struct {
 
 	// A finding or page added by a built-in chain is selected when it ends.
 	selectNew *selectNew
-	// The report changed since the last refresh; finish then refresh once.
-	refreshPending bool
+	// A refresh reads the report off the update loop. refreshSeq marks the
+	// newest read; an older read is cancelled and its result is ignored.
+	refreshCh     chan refreshOutcome
+	refreshCancel context.CancelFunc
+	refreshSeq    uint64
+	refreshing    bool
+	pendingSelect []*selectNew
 
 	// Editor variables, as the TUI started.
 	EditorVisual string
@@ -461,7 +467,7 @@ func (a *App) Tick() bool {
 	}
 	if len(ended) > 0 {
 		if a.Client != nil {
-			a.refresh()
+			a.startRefresh()
 		}
 		var toRemove []uint64
 		for _, id := range ended {
@@ -473,7 +479,11 @@ func (a *App) Tick() bool {
 				a.pushToast(fmt.Sprintf("editor exited %d", e.Ended.Status.Code))
 			}
 			if e.SelectNew != nil {
-				a.selectNewItems(e.SelectNew)
+				if a.Client != nil && a.Report != nil {
+					a.pendingSelect = append(a.pendingSelect, e.SelectNew)
+				} else {
+					a.selectNewItems(e.SelectNew)
+				}
 				e.SelectNew = nil
 			}
 			a.toastIfStale(e)
@@ -511,6 +521,7 @@ func (a *App) Tick() bool {
 		a.Runs.Keys = false
 		changed = true
 	}
+	changed = a.pollRefresh() || changed
 	if changed {
 		a.Runs.Sync()
 		a.Runs.signalDirty()
@@ -985,8 +996,9 @@ func (a *App) ConfirmPrompt() string {
 	}
 }
 
-// Close releases every run's PTY and emulator.
+// Close releases every run's PTY and emulator and cancels a read in flight.
 func (a *App) Close() {
+	a.cancelRefresh()
 	for _, e := range a.Runs.Entries {
 		if e.Run != nil {
 			e.Run.Close()

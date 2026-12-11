@@ -634,6 +634,7 @@ esac`)
 		t.Fatalf("v run = %+v", e)
 	}
 	waitFinished(t, f.app, e, 5*time.Second)
+	waitRefresh(t, f.app)
 	data := readFile(t, log)
 	if !strings.Contains(data, "validate validate") || !strings.Contains(data, "snapshot finding") {
 		t.Fatalf("validate did not refresh the report: %q", data)
