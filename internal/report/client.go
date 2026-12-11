@@ -44,12 +44,15 @@ type Error struct {
 	Code     int
 	Stderr   string
 	TimedOut bool
+	Canceled bool
 	Reason   string
 	Err      error
 }
 
 func (e *Error) Error() string {
 	switch {
+	case e.Canceled:
+		return fmt.Sprintf("report %s was stopped", e.Command)
 	case e.TimedOut:
 		return fmt.Sprintf("report %s took too long and was stopped", e.Command)
 	case e.Err != nil && e.Reason != "":
@@ -126,20 +129,27 @@ func stripEnv(env []string, names ...string) []string {
 	return out
 }
 
-func ctxTimeout(timeout time.Duration) (context.Context, context.CancelFunc) {
+func ctxTimeout(ctx context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if timeout <= 0 {
 		timeout = ClientTimeout
 	}
-	return context.WithTimeout(context.Background(), timeout)
+	return context.WithTimeout(ctx, timeout)
 }
 
 // call runs report with args. Exit 0 and 1 are results; anything else is an
 // error. Exit 3 means a file changed while report read or wrote and nothing was
 // written, so the command is safe to ask once more.
 func (c *Client) call(includeReport bool, args ...string) (sdk.Result, error) {
-	res, err := c.callOnce(includeReport, args...)
+	return c.callCtx(context.Background(), includeReport, args...)
+}
+
+func (c *Client) callCtx(parent context.Context, includeReport bool, args ...string) (sdk.Result, error) {
+	res, err := c.callOnceCtx(parent, includeReport, args...)
 	if err == nil && res.Code == 3 {
-		res, err = c.callOnce(includeReport, args...)
+		res, err = c.callOnceCtx(parent, includeReport, args...)
 	}
 	if err != nil {
 		return res, err
@@ -150,8 +160,8 @@ func (c *Client) call(includeReport bool, args ...string) (sdk.Result, error) {
 	return res, nil
 }
 
-func (c *Client) callOnce(includeReport bool, args ...string) (sdk.Result, error) {
-	ctx, cancel := ctxTimeout(c.Timeout)
+func (c *Client) callOnceCtx(parent context.Context, includeReport bool, args ...string) (sdk.Result, error) {
+	ctx, cancel := ctxTimeout(parent, c.Timeout)
 	defer cancel()
 	res, err := sdk.Caller{
 		Bin: c.Bin, Dir: c.Root, Env: c.env(includeReport), ProcessGroup: true,
@@ -159,7 +169,13 @@ func (c *Client) callOnce(includeReport bool, args ...string) (sdk.Result, error
 	command := strings.Join(args, " ")
 	if err != nil {
 		if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "context deadline exceeded") {
-			return res, &Error{Command: command, TimedOut: true, Err: err}
+			stopped := &Error{Command: command, Err: err}
+			if errors.Is(ctx.Err(), context.Canceled) {
+				stopped.Canceled = true
+			} else {
+				stopped.TimedOut = true
+			}
+			return res, stopped
 		}
 		return res, &Error{Command: command, Reason: "could not run", Err: err}
 	}
@@ -169,7 +185,11 @@ func (c *Client) callOnce(includeReport bool, args ...string) (sdk.Result, error
 // get reads the records of kind from report <args>, along with any problem
 // records in the same stream.
 func (c *Client) get(args []string, kind string) ([]sdk.Rec, []sdk.Problem, error) {
-	res, err := c.call(true, append(append([]string(nil), args...), "--json")...)
+	return c.getCtx(context.Background(), args, kind)
+}
+
+func (c *Client) getCtx(ctx context.Context, args []string, kind string) ([]sdk.Rec, []sdk.Problem, error) {
+	res, err := c.callCtx(ctx, true, append(append([]string(nil), args...), "--json")...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -223,7 +243,11 @@ func versionOf(info *sdk.VersionInfo) Version {
 // Version asks report for its version outside any report. REPORT_REPORT_DIR must
 // not be set: an old report would otherwise refuse the question.
 func (c *Client) Version() (Version, error) {
-	res, err := c.call(false, "version", "--json")
+	return c.VersionContext(context.Background())
+}
+
+func (c *Client) VersionContext(ctx context.Context) (Version, error) {
+	res, err := c.callCtx(ctx, false, "version", "--json")
 	if err != nil {
 		return Version{}, err
 	}
@@ -450,6 +474,83 @@ type Snapshot struct {
 // evidence and validation problems. What cannot be read is kept in Failed
 // and Errors and does not stop the rest.
 func (c *Client) Snapshot() Snapshot {
+	return c.SnapshotContext(context.Background())
+}
+
+// SnapshotContext is Snapshot with a context: cancelling it stops the report
+// processes it started. A refresh passes its own context so a newer refresh
+// can cancel an older one.
+func (c *Client) SnapshotContext(ctx context.Context) Snapshot {
+	if s, ok := c.snapshotBatch(ctx); ok {
+		return c.withVersion(ctx, s)
+	}
+	if ctx.Err() != nil {
+		var s Snapshot
+		fail := func(part Part, err error) {
+			if s.Failed == nil {
+				s.Failed = map[Part]string{}
+			}
+			s.Failed[part] = err.Error()
+			s.Errors = append(s.Errors, err.Error())
+		}
+		fail(PartConfig, &Error{Command: "validate --records", Canceled: true, Err: ctx.Err()})
+		return s
+	}
+	return c.snapshotSeven(ctx)
+}
+
+// snapshotBatch reads the whole report through validate --records, the
+// existing one-read batch. It returns false when report printed no config
+// record, which keeps the per-part path (and older reports) unchanged.
+func (c *Client) snapshotBatch(ctx context.Context) (Snapshot, bool) {
+	res, err := c.callCtx(ctx, true, "validate", "--records", "--json")
+	if err != nil {
+		return Snapshot{}, false
+	}
+	var s Snapshot
+	configs := decodeKind[sdk.Config](res.Records, "config")
+	if len(configs) == 0 {
+		return Snapshot{}, false
+	}
+	s.Config = &configs[0]
+	s.Findings = decodeKind[sdk.Finding](res.Records, "finding")
+	s.Pages = decodeKind[sdk.Page](res.Records, "page")
+	s.Scope = decodeKind[sdk.ScopeRow](res.Records, "scope")
+	s.Evidence = decodeKind[sdk.Evidence](res.Records, "evidence")
+	for _, rec := range res.Records {
+		if rec.Kind != record.KindProblem {
+			continue
+		}
+		var p sdk.Problem
+		if json.Unmarshal(rec.Raw, &p) == nil {
+			problem := problemOf(p)
+			if !containsProblem(s.Problems, problem) {
+				s.Problems = append(s.Problems, problem)
+			}
+		}
+	}
+	return s, true
+}
+
+// withVersion adds the version read every snapshot still needs. The batch
+// does not print it; version runs outside the report folder.
+func (c *Client) withVersion(ctx context.Context, s Snapshot) Snapshot {
+	v, err := c.VersionContext(ctx)
+	if err != nil {
+		if s.Failed == nil {
+			s.Failed = map[Part]string{}
+		}
+		s.Failed[PartVersion] = err.Error()
+		s.Errors = append(s.Errors, err.Error())
+		return s
+	}
+	s.Version = &v
+	return s
+}
+
+// snapshotSeven is the seven-call read path: one report process per part,
+// kept as the fallback when the batch is unavailable.
+func (c *Client) snapshotSeven(ctx context.Context) Snapshot {
 	var s Snapshot
 	var getProblems []sdk.Problem
 	fail := func(part Part, err error) {
@@ -460,7 +561,7 @@ func (c *Client) Snapshot() Snapshot {
 		s.Errors = append(s.Errors, err.Error())
 	}
 	read := func(part Part, args []string, kind string, dst any) {
-		records, problems, err := c.get(args, kind)
+		records, problems, err := c.getCtx(ctx, args, kind)
 		if err != nil {
 			fail(part, err)
 			return
@@ -493,7 +594,7 @@ func (c *Client) Snapshot() Snapshot {
 	read(PartScope, []string{"scope", "get", "--lines"}, "scope", &s.Scope)
 	read(PartEvidence, []string{"evidence", "get", "--orphans"}, "evidence", &s.Evidence)
 
-	res, err := c.call(true, "validate", "--json")
+	res, err := c.callCtx(ctx, true, "validate", "--json")
 	if err != nil {
 		fail(PartProblems, err)
 	} else {
@@ -513,7 +614,7 @@ func (c *Client) Snapshot() Snapshot {
 			s.Problems = append(s.Problems, problem)
 		}
 	}
-	if v, err := c.Version(); err == nil {
+	if v, err := c.VersionContext(ctx); err == nil {
 		s.Version = &v
 	} else {
 		fail(PartVersion, err)

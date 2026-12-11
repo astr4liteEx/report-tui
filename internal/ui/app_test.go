@@ -46,6 +46,19 @@ func waitFinished(t *testing.T, a *App, e *Entry, within time.Duration) *Entry {
 	}
 }
 
+// waitRefresh lets a read started off the update loop finish and apply.
+func waitRefresh(t *testing.T, a *App) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for a.refreshing {
+		a.Tick()
+		if time.Now().After(deadline) {
+			t.Fatal("refresh did not finish")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestPaneLifecycleAndResize(t *testing.T) {
 	a := New(t.TempDir())
 	a.SetSize(100, 24)

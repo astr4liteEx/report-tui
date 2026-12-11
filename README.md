@@ -31,6 +31,8 @@ pattern is a toast and offers no files. Report reads and writes are unchanged.
   repository's tests; step 10.6 audits the unchecked ones.
 - [`docs/config.md`](docs/config.md) covers chains, parameters, keys, themes,
   the file picker, history, notifications, images and checkers.
+- [`docs/report-read.md`](docs/report-read.md) records the read adapter, its
+  measured batch baseline and the public read surface.
 - [`docs/rust-tests.tsv`](docs/rust-tests.tsv) is the machine-readable test
   manifest (`path<TAB>test_name`) used by the check.
 - [`third_party/cvt/PATCHES.md`](third_party/cvt/PATCHES.md) lists the three
@@ -50,9 +52,11 @@ report-tui
 `report-tui --help` shows the options; `--describe` is the one-line report
 plugin answer; `--version` prints the interface version. The TUI finds
 `report` on `PATH`, discovers the report through `report ls --current`, and
-never reads report files itself. Press `?` in the TUI for every key. To open a
-report from elsewhere, set `REPORT_REPORT_DIR` or use `report tui` from inside
-it.
+never reads report files itself. A refresh reads the report through
+`report validate --records` plus `report version`, off the update loop; see
+[`docs/report-read.md`](docs/report-read.md). Press `?` in the TUI for every
+key. To open a report from elsewhere, set `REPORT_REPORT_DIR` or use
+`report tui` from inside it.
 
 ## Configure
 

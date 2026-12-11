@@ -3,6 +3,7 @@
 package ui
 
 import (
+	"context"
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
@@ -351,72 +352,163 @@ func (a *App) validate() {
 	}
 }
 
+// refreshAnchor is what the user had selected before a read started.
+type refreshAnchor struct {
+	finding     string
+	page        string
+	problemPath string
+	problemLine int
+	scope       string
+	evidence    string
+}
+
+// refreshOutcome is one read's result and the selection it started from.
+type refreshOutcome struct {
+	seq      uint64
+	anchor   refreshAnchor
+	snapshot report.Snapshot
+}
+
 // refresh re-reads the report after a run, keeping the selection on the same
-// item where it still exists.
+// item where it still exists. It is synchronous; the update loop uses
+// startRefresh and pollRefresh instead.
 func (a *App) refresh() {
 	if a.Client == nil || a.Report == nil {
 		return
 	}
-	finding := ""
+	a.applyRefresh(a.Client.Snapshot(), a.anchor())
+}
+
+// startRefresh reads the report away from the update loop. A newer refresh
+// cancels the older one; its result is ignored if it still arrives.
+func (a *App) startRefresh() {
+	if a.Client == nil || a.Report == nil {
+		return
+	}
+	if a.refreshCancel != nil {
+		a.refreshCancel()
+	}
+	a.refreshSeq++
+	ctx, cancel := context.WithCancel(context.Background())
+	a.refreshCancel = cancel
+	a.refreshing = true
+	if a.refreshCh == nil {
+		a.refreshCh = make(chan refreshOutcome, 8)
+	}
+	client := a.Client
+	anchor := a.anchor()
+	seq := a.refreshSeq
+	go func() {
+		out := refreshOutcome{seq: seq, anchor: anchor, snapshot: client.SnapshotContext(ctx)}
+		select {
+		case a.refreshCh <- out:
+		case <-ctx.Done():
+		}
+	}()
+}
+
+// pollRefresh applies the newest read if it has finished.
+func (a *App) pollRefresh() bool {
+	if a.refreshCh == nil {
+		return false
+	}
+	for {
+		select {
+		case out := <-a.refreshCh:
+			if !a.refreshing || out.seq != a.refreshSeq {
+				continue
+			}
+			a.refreshing = false
+			if a.refreshCancel != nil {
+				a.refreshCancel()
+				a.refreshCancel = nil
+			}
+			a.applyRefresh(out.snapshot, out.anchor)
+			return true
+		default:
+			return false
+		}
+	}
+}
+
+// cancelRefresh stops a read in flight and ignores anything it still sends.
+func (a *App) cancelRefresh() {
+	if a.refreshCancel != nil {
+		a.refreshCancel()
+		a.refreshCancel = nil
+	}
+	a.refreshSeq++
+	a.refreshing = false
+}
+
+// anchor records the selected rows so a refresh can keep them.
+func (a *App) anchor() refreshAnchor {
+	anchor := refreshAnchor{scope: a.selectedScopeID()}
 	if f := a.selectedFinding(); f != nil {
-		finding = f.ID
+		anchor.finding = f.ID
 	}
-	page := ""
 	if p := a.selectedPage(); p != nil {
-		page = p.ID
+		anchor.page = p.ID
 	}
-	problemPath, problemLine := "", 0
 	if p := a.selectedProblem(); p != nil {
-		problemPath, problemLine = p.Path, p.Line
+		anchor.problemPath, anchor.problemLine = p.Path, p.Line
 	}
-	scope := a.selectedScopeID()
-	evidence := ""
 	if e := a.selectedEvidence(); e != nil {
-		evidence = e.Owner + "\x00" + e.Shown
+		anchor.evidence = e.Owner + "\x00" + e.Shown
 	}
-	a.Report = report.LoadMerged(a.Report, a.Root, a.Client.Snapshot())
+	return anchor
+}
+
+// applyRefresh replaces the report and keeps the anchor's selections.
+func (a *App) applyRefresh(snap report.Snapshot, anchor refreshAnchor) {
+	a.Report = report.LoadMerged(a.Report, a.Root, snap)
 	a.baseProblems = append([]report.Problem(nil), a.Report.Problems...)
 	a.mergeProblems()
 	a.clampSelections()
-	if finding != "" {
+	if anchor.finding != "" {
 		for i, f := range a.Report.Findings {
-			if f.ID == finding {
+			if f.ID == anchor.finding {
 				a.findingsSel = i
 				break
 			}
 		}
 	}
-	if page != "" {
+	if anchor.page != "" {
 		for i, p := range a.Report.Pages {
-			if p.ID == page {
+			if p.ID == anchor.page {
 				a.pagesSel = i
 				break
 			}
 		}
 	}
-	if problemPath != "" {
+	if anchor.problemPath != "" {
 		for i, p := range a.Report.Problems {
-			if p.Path == problemPath && p.Line == problemLine {
+			if p.Path == anchor.problemPath && p.Line == anchor.problemLine {
 				a.problemsSel = i
 				break
 			}
 		}
 	}
-	if scope != "" {
+	if anchor.scope != "" {
 		for i, id := range a.Report.ScopeIDs() {
-			if id == scope {
+			if id == anchor.scope {
 				a.scopeSel = i
 				break
 			}
 		}
 	}
-	if evidence != "" {
+	if anchor.evidence != "" {
 		for i, e := range a.Report.EvidenceFiles() {
-			if e.Owner+"\x00"+e.Shown == evidence {
+			if e.Owner+"\x00"+e.Shown == anchor.evidence {
 				a.evidenceSel = i
 				break
 			}
 		}
+	}
+	pending := a.pendingSelect
+	a.pendingSelect = nil
+	for _, n := range pending {
+		a.selectNewItems(n)
 	}
 	if len(a.Report.Errors) > 0 {
 		a.toast = strings.Join(a.Report.Errors, "; ")
