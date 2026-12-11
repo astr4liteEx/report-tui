@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/report-tui/internal/report"
 	"github.com/astr4liteEx/report-tui/internal/run"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -546,7 +547,7 @@ func (a *App) findingsTitle() string {
 
 func (a *App) findingRows(height, width int) []string {
 	if len(a.Report.Findings) == 0 {
-		return []string{a.Theme.Muted("No findings yet.")}
+		return []string{a.staleEmpty(report.PartFindings, "No findings yet.")}
 	}
 	start, count := listWindow(a.findingsSel, len(a.Report.Findings), height)
 	var out []string
@@ -563,7 +564,7 @@ func (a *App) findingRows(height, width int) []string {
 
 func (a *App) problemRows(height, width int) []string {
 	if len(a.Report.Problems) == 0 {
-		return []string{a.Theme.Paint(tui.TokenOK, "No problems.")}
+		return []string{a.staleEmpty(report.PartProblems, "No problems.")}
 	}
 	start, count := listWindow(a.problemsSel, len(a.Report.Problems), height)
 	var out []string

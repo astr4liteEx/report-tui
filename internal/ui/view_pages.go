@@ -4,12 +4,13 @@ import (
 	"fmt"
 
 	"github.com/astr4liteEx/chainkit/tui"
+	"github.com/astr4liteEx/report-tui/internal/report"
 )
 
 func (a *App) pageRows(height, width int) []string {
 	pages := a.Report.Pages
 	if len(pages) == 0 {
-		return []string{a.Theme.Muted("No pages.")}
+		return []string{a.staleEmpty(report.PartPages, "No pages.")}
 	}
 	at := min(a.Report.FindingsAt, len(pages))
 	var rows []string

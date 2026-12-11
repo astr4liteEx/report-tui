@@ -14,6 +14,9 @@ type Launch struct {
 	Unset         []string // variables taken out of the inherited environment
 	Colors        Colors
 	TranscriptCap int
+	// ResultFiles, for a chain, is each step's JSON-records path parallel to
+	// its steps ("" when the step keeps no typed result).
+	ResultFiles []string
 }
 
 // NewLaunch starts a launch with the default colours and transcript size.

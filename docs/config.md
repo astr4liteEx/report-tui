@@ -58,10 +58,34 @@ uses. Parameters reach the steps as environment variables; `RUN_TMP` is a
 scratch folder deleted when the run ends.
 
 `chains.d/*.yaml` and `*.yml` beside the config add chains in file-name order
-after `config.yaml`. Each holds only a `chains:` map. `config.yaml`'s chain
-wins a name clash, even a broken one, then the earlier file. Only
-`config.yaml` can replace `edit`; included hotkeys that clash or do not parse
-are dropped with a toast.
+after `config.yaml`. `config.yaml`'s chain wins a name clash, even a broken
+one, then the earlier file. Only `config.yaml` can replace `edit`; included
+hotkeys that clash or do not parse are dropped with a toast.
+
+A chain file is executable shell. Install only a pack you trust: every step
+runs with your permissions in the report folder.
+
+### Chain packs
+
+`report-tui` owns the `chains.d` pack format. A pack may declare its format and
+the report-tui versions it works with:
+
+```yaml
+format: 1
+requires:
+  report_tui: ">=0.3.0 <1.0.0"
+chains:
+  check:
+    steps: [report validate]
+```
+
+A file with no `format:` is read as legacy format 1. A newer `format:`, an
+unknown `requires:` member, or a `requires.report_tui` this build does not
+satisfy leaves the whole file out with a toast; no chain from it loads.
+`report-tui --check-chain-pack FILE` performs the same check for an installer
+and exits 1 with the reason when the pack is not usable. Pack authors
+(`report-plugins`, `knowledgebase`) should write both members; the installed
+file remains usable when it has neither.
 
 ### Parameters
 
@@ -141,17 +165,25 @@ history:
 
 | Key | Value | Default |
 | --- | --- | --- |
+| `off` | `true` keeps no history for this run (or write `history: off`) | `false` |
 | `dir` | where history goes; a leading `~/` is your home | `$XDG_STATE_HOME/report-tui`, else `~/.local/state/report-tui` |
 | `max_runs` | runs kept per report | `200` |
 | `max_days` | days a run is kept | `30` |
 | `max_transcript_mib` | the last this many MiB of each run's output are kept | `10` |
 
 Each run's command, values, times, how it ended and its coloured output are
-kept. `remember: true` parameter values and the palette's recently used
-commands live here too. History is pruned at startup and after a run is saved.
-A transcript over the cap keeps its end from a line start and keeps the colour
-in force there. With neither `HOME` nor `XDG_STATE_HOME`, history is off and a
-toast says so.
+kept. **A transcript can contain report findings, host names and tool output.**
+The files are `0600` and the folders `0700`. Set `history: off` (or
+`history: { off: true }`) before starting report-tui to keep no run records,
+recent commands or remembered values; a change to the setting waits for the
+next start, like the other history settings. `x` deletes one run and
+`clear-history` empties the listed runs. With neither `HOME` nor
+`XDG_STATE_HOME`, history is off and a toast says so.
+
+History's recent-command and remembered-value files and `config.yaml` edits
+use an advisory writer lock, so two report-tui processes cannot interleave a
+read-modify-write. A setting changed in two sessions at once still ends with a
+last-writer-wins value; the report itself is never written by these files.
 
 `r` reruns a finished run, including one from an earlier session: a chain opens
 its form with the values it used; a plugin or report command opens its argument
@@ -159,6 +191,14 @@ line with the same text. `x` deletes a finished run after a yes.
 `clear-history` empties the runs this session listed after a yes, leaving live
 runs and another session's new runs. `export-transcript` asks for a path, never
 writes inside the report, and asks before overwriting.
+
+## Refresh
+
+Every refresh after a run is a full read of the report through report: config,
+findings, pages, scope, evidence, validate and version. There is no
+summary-only or per-panel refresh path. If one read fails, the last good data
+for that part stays on screen and is marked stale; a part that never read is
+marked unavailable instead of looking empty. A complete read clears the mark.
 
 ## Notifications
 

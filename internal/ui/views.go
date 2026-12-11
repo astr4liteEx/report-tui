@@ -374,7 +374,7 @@ func (a *App) refresh() {
 	if e := a.selectedEvidence(); e != nil {
 		evidence = e.Owner + "\x00" + e.Shown
 	}
-	a.Report = report.Load(a.Root, a.Client.Snapshot())
+	a.Report = report.LoadMerged(a.Report, a.Root, a.Client.Snapshot())
 	a.baseProblems = append([]report.Problem(nil), a.Report.Problems...)
 	a.mergeProblems()
 	a.clampSelections()

@@ -16,7 +16,10 @@ images and checkers. Step 10.6 audited every item and every Rust test: 282 of
 the 290 behaviour items and 489 of the 499 tests are checked. The remaining
 eight behaviour items and ten tests are the write chains' end-to-end report
 round-trips, listed with the accepted differences and follow-ups in
-[`audit-10.6.md`](audit-10.6.md).
+[`audit-10.6.md`](audit-10.6.md). Step 05.3 added the checked read-failure,
+history-off, chain-pack, writer-lock, `--help`/`requires` and full-refresh
+items marked `[test: internal/...]`; they extend the Rust contract rather than
+changing its 290 items.
 
 Sources are marked:
 
@@ -29,7 +32,7 @@ Sources are marked:
 ## 1. Process contract, startup and report discovery
 
 - [x] `report-tui --describe` exits 0 and prints exactly one line of JSON for report's plugin protocol. [README]
-- [x] The description has summary `Terminal UI for a report: run report, plugins and chains`, usage `report tui`, the TUI's own version (v0.2.0 in the Rust build), and no `input` or `output` members. [test: tests/startup.rs]
+- [x] The description has summary `Terminal UI for a report: run report, plugins and chains`, usage `report tui`, the TUI's own version (the build version, else the documented interface version `v0.3.0`), and no `input` or `output` members. [README, test: main_test.go]
 - [x] report-tui is usable both as an report plugin (`report tui`) and directly (`report-tui`). [README]
 - [x] The build targets Linux amd64 and arm64 and requires report v0.2.0 or newer with record schema 3. [README]
 - [x] The report is the one report itself would use: `$REPORT_REPORT_DIR` when set, otherwise the nearest folder at or above the working directory that holds `report.yaml`. [README]
@@ -48,6 +51,8 @@ Sources are marked:
 - [x] A broken `report.yaml` is reported as a toast, not a crash. [test: tests/home_screen.rs]
 - [x] Startup never blocks on a config mistake: bad parts fall back to defaults and are reported. [README, config]
 - [x] `report-tui` never writes report files itself; every report change goes through report, a plugin or the editor. [README]
+- [x] `--describe` carries `requires` for the config, finding, page, scope and evidence schemas (version 3) and report format 2, so report hides the TUI on an older host. [README, test: main_test.go]
+- [x] `--help` prints real usage, the report/discovery contract, quick start commands, `--check-chain-pack` and where the config lives; `--version` prints the same version as `--describe`. [README, test: main_test.go]
 
 ## 2. Screen shell, views and navigation
 
@@ -79,6 +84,7 @@ Sources are marked:
 - [x] `report validate` runs on `v`, in the pane; its problems are refreshed after every run as well. [README]
 - [x] `report validate` exiting 1 with problem records is a normal result, not a failed run; other exit codes are errors. [test: tests/report_client.rs]
 - [x] A finding written in report's old format is left out of Findings and appears as a problem at its line, carrying report's own reason. [test: tests/home_screen.rs]
+- [x] A failed read never turns the panel into a clean-looking empty report: the last good data stays and the part is marked stale in the header, or a first failed read is marked unavailable, then the mark clears on a complete read. [test: internal/ui/step053_test.go, test: tests/report_client.rs]
 - [x] Problem records from a checker are joined with `report validate`'s problems once, without duplicate identical problems. [test: tests/report_client.rs]
 - [x] Finding and page previews render Markdown: emphasis, lists, links, tables and fenced code. [README]
 - [x] Image links in previews show as a caption and file path instead of raw Markdown. [test: tests/markdown_preview.rs]
@@ -93,6 +99,7 @@ Sources are marked:
 - [ ] `n` adds a finding through the built-in `new-finding` chain and selects it; `s` sets its severity; `d` removes it after a yes. [README, config]
 - [x] Writes to a selected finding pass `REPORT_FINDING_REV` as `--if-rev`; a changed item changes nothing, refreshes, and says `<chain>: <id> changed since it was read; refreshed, try again`. [README, config, test: tests/write_actions.rs]
 - [x] A write exiting 3 is treated the same way as a changed rev. [config]
+- [x] A guarded built-in's stale refusal is read from the command's typed report problem records (rule `rev`); the exit-code/transcript match remains only as the fallback for an older report, and a user chain printing `error[rev]` is not stale. [config, test: internal/ui/step053_test.go, test: internal/run/result_test.go]
 - [x] `n` then `esc` leaves the selection alone even if a later run adds a finding. [test: tests/write_actions.rs]
 - [x] The selection is the highlighted row of whichever of Findings and Problems was used last; choosing the other clears the first kind's variables. [README, config]
 
@@ -219,7 +226,8 @@ Sources are marked:
 - [x] A chain with parameters opens a form first; one with none runs at once. [config, test: tests/chains_ui.rs]
 - [x] A failing one-step chain is marked with its code alone. [test: tests/chains_ui.rs]
 - [x] Chains from `chains.d/*.yaml` beside `config.yaml` load in file-name order after `config.yaml`; `.yml` also counts. [config, test: tests/chain_includes.rs]
-- [x] An included file may contain only a `chains:` map; any other key is an error for that file. [config, test: tests/chain_includes.rs]
+- [x] A chain pack may declare `format: 1` and `requires: { report_tui: <range> }`; a newer format, unknown requirement member or unsatisfied range leaves the whole file out with a toast, a file without `format:` reads as legacy format 1, and `--check-chain-pack FILE` reports the same result. [config, test: internal/config/config_test.go, test: main_test.go]
+- [x] An included file may contain only `chains:`, `format:` and `requires:`; any other key is an error for that file. [config, test: tests/chain_includes.rs]
 - [x] Name clashes prefer `config.yaml`, even a broken chain there, then the earlier file, and a toast names both. [config, test: tests/chain_includes.rs]
 - [x] An included chain's clashing, invalid or non-parseable hotkey is dropped with a toast and no key-guide fix. [config, test: tests/chain_includes.rs]
 - [x] `reload-config` and a run that changes a `chains.d` file re-read the includes. [config, test: tests/chain_includes.rs]
@@ -313,7 +321,10 @@ Sources are marked:
 - [x] `export-transcript` saves the selected run's output as plain text; it asks before overwriting, refuses a path inside the report, and says so with no run selected. [test: tests/history_ui.rs]
 - [x] Pruning after a save keeps the taken-over run taken over. [test: tests/history_ui.rs]
 - [x] With neither `HOME` nor `XDG_STATE_HOME`, history is off and a toast says so. [config]
+- [x] `history: off` (or `history: { off: true }`) opens no store, creates no state folder, and keeps no run, recent-command or remembered-value file; a change applies at the next start. [config, test: internal/config/config_test.go, test: internal/ui/step053_test.go]
+- [x] History files are `0600` and folders `0700`; the docs state that transcripts can contain report content and that chain packs are trusted shell. [config, test: tests/history_store.rs]
 - [x] A completed run is still listed when report-tui starts again. [test: tests/binary_pty.rs]
+- [x] Config edits and history recent/remembered writes take an advisory writer lock, so two processes cannot interleave a read-modify-write; the docs state the remaining last-writer-wins setting choice. [config, test: internal/lockfile/lockfile_test.go, test: internal/ui/step053_test.go]
 
 ## 15. Notifications
 
@@ -367,6 +378,7 @@ Sources are marked:
 - [x] An report before record schema 3 is too old whatever its version string says. [test: tests/report_client.rs]
 - [x] Scope rows come back with their columns and lines. [test: tests/report_client.rs]
 - [x] A snapshot reads the whole report including its pages. [test: tests/report_client.rs]
+- [x] Every refresh after a run reads the whole report (config, findings, pages, scope, evidence, validate and version); there is no summary-only or per-panel refresh path. [test: internal/ui/step053_test.go]
 - [x] Problems a `get` reports join validate's problems once; an report exiting 3 is asked once more. [test: tests/report_client.rs]
 - [x] A plugin's settings start as an empty section unless `report.yaml` changed since its rev. [test: tests/report_client.rs]
 - [x] The PATH given to runs puts this report first. [test: tests/report_client.rs]

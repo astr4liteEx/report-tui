@@ -151,3 +151,46 @@ func TestViewFallsBackWhenConfigIsMissing(t *testing.T) {
 		t.Fatalf("errors = %v", v.Errors)
 	}
 }
+
+func TestMergedLoadKeepsLastGoodDataAndMarksItStale(t *testing.T) {
+	prev := Load("/report", fixtureSnapshot())
+	snap := fixtureSnapshot()
+	snap.Findings = nil
+	snap.Scope = []sdk.ScopeRow{{Kind: "scope", ID: "S-9", Host: "10.0.0.9"}}
+	snap.Failed = map[Part]string{PartFindings: "finding get exited 2: broken"}
+	v := LoadMerged(prev, "/report", snap)
+	if len(v.Findings) != 3 || v.Findings[0].ID != "F-003" {
+		t.Fatalf("findings were replaced: %+v", v.Findings)
+	}
+	if len(v.Scope) != 1 || v.Scope[0].ID != "S-9" {
+		t.Fatalf("a good read did not update: %+v", v.Scope)
+	}
+	s, ok := v.Stale[PartFindings]
+	if !ok || !s.Kept || !strings.Contains(s.Message, "broken") {
+		t.Fatalf("stale = %+v", v.Stale)
+	}
+	if !strings.Contains(v.Banner(), "findings stale") {
+		t.Fatalf("banner = %q", v.Banner())
+	}
+	// A complete snapshot clears the stale mark.
+	full := fixtureSnapshot()
+	full.Findings = []sdk.Finding{{Kind: "finding", ID: "F-9", Title: "New", Severity: "low"}}
+	v = LoadMerged(v, "/report", full)
+	if len(v.Stale) != 0 || len(v.Findings) != 1 || v.Findings[0].ID != "F-9" {
+		t.Fatalf("stale = %+v findings = %+v", v.Stale, v.Findings)
+	}
+}
+
+func TestAFirstFailedReadIsUnavailableNotClean(t *testing.T) {
+	snap := fixtureSnapshot()
+	snap.Findings = nil
+	snap.Failed = map[Part]string{PartFindings: "finding get exited 2"}
+	v := Load("/report", snap)
+	s, ok := v.Stale[PartFindings]
+	if !ok || s.Kept {
+		t.Fatalf("stale = %+v", v.Stale)
+	}
+	if !strings.Contains(v.Banner(), "findings unavailable") {
+		t.Fatalf("banner = %q", v.Banner())
+	}
+}

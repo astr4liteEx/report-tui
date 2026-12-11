@@ -17,6 +17,22 @@ import (
 	"github.com/astr4liteEx/report-tui/internal/run"
 )
 
+// OpenHistoryFromConfig opens history unless it is off, and says why when it
+// cannot be on. It is the one place startup and tests decide.
+func (a *App) OpenHistoryFromConfig() {
+	if a.Config.History.Off {
+		a.HistoryOff = "run history is off (history: off)"
+		a.pushToast(a.HistoryOff)
+		return
+	}
+	dir, ok := history.Dir(a.Config.History.Dir, os.Getenv("XDG_STATE_HOME"), os.Getenv("HOME"))
+	if !ok {
+		a.OpenHistory("")
+		return
+	}
+	a.OpenHistory(dir)
+}
+
 // OpenHistory opens this report's history in dir and lists what is kept
 // there. An empty dir leaves history off and says why.
 func (a *App) OpenHistory(dir string) {

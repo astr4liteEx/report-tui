@@ -146,6 +146,12 @@ func (a *App) startSteps(invocation, label string, steps []config.Step, env []st
 		a.toast = err.Error()
 		return nil
 	}
+	for _, path := range launch.ResultFiles {
+		if path != "" {
+			e.ResultFile = path
+			break
+		}
+	}
 	e.Ephemeral = chain.Ephemeral
 	e.Invocation = invocation
 	e.Chain = chain.Name

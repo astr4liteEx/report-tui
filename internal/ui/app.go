@@ -529,6 +529,11 @@ func (a *App) finish(id uint64, killed bool) {
 		status = run.Status{State: run.Killed}
 	}
 	e.Ended = &Ended{Status: status, Took: time.Since(e.Started)}
+	if e.ResultFile != "" {
+		if result, err := run.ReadStepResult(e.ResultFile); err == nil {
+			e.StepResult = result
+		}
+	}
 	if e.Scratch != nil {
 		// A picker's output is read after it ends, before its scratch goes.
 		if a.picking != nil && a.picking.Run == id {

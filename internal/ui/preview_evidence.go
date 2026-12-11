@@ -20,7 +20,7 @@ import (
 func (a *App) evidencePreview() preview {
 	e := a.selectedEvidence()
 	if e == nil {
-		return preview{title: "Evidence", lines: []string{a.Theme.Muted("No evidence files.")}}
+		return preview{title: "Evidence", lines: []string{a.staleEmpty(report.PartEvidence, "No evidence files.")}}
 	}
 	title := e.Shown
 	width := a.previewWidth()

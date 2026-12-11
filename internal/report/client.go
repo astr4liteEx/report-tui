@@ -415,6 +415,22 @@ func (c *Client) Checker(name string, timeout time.Duration) CheckerResult {
 	return out
 }
 
+// Part names one read in a snapshot.
+type Part string
+
+const (
+	PartConfig   Part = "config"
+	PartFindings Part = "findings"
+	PartPages    Part = "pages"
+	PartScope    Part = "scope"
+	PartEvidence Part = "evidence"
+	PartProblems Part = "problems"
+	PartVersion  Part = "version"
+)
+
+// Parts is every read a snapshot makes, in the order it makes them.
+var Parts = []Part{PartConfig, PartFindings, PartPages, PartScope, PartEvidence, PartProblems, PartVersion}
+
 // Snapshot is the report as report read it in one refresh.
 type Snapshot struct {
 	Version  *Version
@@ -424,19 +440,29 @@ type Snapshot struct {
 	Scope    []sdk.ScopeRow
 	Evidence []sdk.Evidence
 	Problems []Problem
-	Errors   []string
+	// Failed names each part that could not be read, by its message. The
+	// other parts still hold what was read.
+	Failed map[Part]string
+	Errors []string
 }
 
 // Snapshot reads the whole report: its config, findings, pages, scope rows,
-// evidence and validation problems. What cannot be read is kept in Errors
-// and does not stop the rest.
+// evidence and validation problems. What cannot be read is kept in Failed
+// and Errors and does not stop the rest.
 func (c *Client) Snapshot() Snapshot {
 	var s Snapshot
 	var getProblems []sdk.Problem
-	read := func(args []string, kind string, dst any) {
+	fail := func(part Part, err error) {
+		if s.Failed == nil {
+			s.Failed = map[Part]string{}
+		}
+		s.Failed[part] = err.Error()
+		s.Errors = append(s.Errors, err.Error())
+	}
+	read := func(part Part, args []string, kind string, dst any) {
 		records, problems, err := c.get(args, kind)
 		if err != nil {
-			s.Errors = append(s.Errors, err.Error())
+			fail(part, err)
 			return
 		}
 		getProblems = append(getProblems, problems...)
@@ -456,18 +482,20 @@ func (c *Client) Snapshot() Snapshot {
 		}
 	}
 	var config sdk.Config
-	read([]string{"config", "get", "--lines"}, "config", &config)
+	read(PartConfig, []string{"config", "get", "--lines"}, "config", &config)
 	if config.Kind != "" {
 		s.Config = &config
+	} else if _, failed := s.Failed[PartConfig]; !failed {
+		fail(PartConfig, &Error{Command: "config get", Reason: "no config record"})
 	}
-	read([]string{"finding", "get", "--lines"}, "finding", &s.Findings)
-	read([]string{"page", "get", "--lines"}, "page", &s.Pages)
-	read([]string{"scope", "get", "--lines"}, "scope", &s.Scope)
-	read([]string{"evidence", "get", "--orphans"}, "evidence", &s.Evidence)
+	read(PartFindings, []string{"finding", "get", "--lines"}, "finding", &s.Findings)
+	read(PartPages, []string{"page", "get", "--lines"}, "page", &s.Pages)
+	read(PartScope, []string{"scope", "get", "--lines"}, "scope", &s.Scope)
+	read(PartEvidence, []string{"evidence", "get", "--orphans"}, "evidence", &s.Evidence)
 
 	res, err := c.call(true, "validate", "--json")
 	if err != nil {
-		s.Errors = append(s.Errors, err.Error())
+		fail(PartProblems, err)
 	} else {
 		for _, rec := range res.Records {
 			if rec.Kind != record.KindProblem {
@@ -488,7 +516,7 @@ func (c *Client) Snapshot() Snapshot {
 	if v, err := c.Version(); err == nil {
 		s.Version = &v
 	} else {
-		s.Errors = append(s.Errors, err.Error())
+		fail(PartVersion, err)
 	}
 	return s
 }
