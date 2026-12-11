@@ -5,6 +5,7 @@ package ui
 import (
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -92,9 +93,9 @@ func matchingFiles(root, glob string) []string {
 			matches := glob == ""
 			if glob != "" {
 				if strings.Contains(glob, "/") {
-					matches = globMatch(glob, rel)
+					matches = matchGlob(glob, rel)
 				} else {
-					matches = globMatch(glob, base)
+					matches = matchGlob(glob, base)
 				}
 			}
 			if matches {
@@ -107,32 +108,17 @@ func matchingFiles(root, glob string) []string {
 	return out
 }
 
-// globMatch matches * (not /) and ? (not /) in a glob.
-func globMatch(pattern, s string) bool {
-	g, v := []rune(pattern), []rune(s)
-	var goMatch func(int, int) bool
-	goMatch = func(i, j int) bool {
-		if i == len(g) {
-			return j == len(v)
-		}
-		switch g[i] {
-		case '*':
-			for k := j; k <= len(v); k++ {
-				if k > j && v[k-1] == '/' {
-					break
-				}
-				if goMatch(i+1, k) {
-					return true
-				}
-			}
-			return false
-		case '?':
-			return j < len(v) && v[j] != '/' && goMatch(i+1, j+1)
-		default:
-			return j < len(v) && v[j] == g[i] && goMatch(i+1, j+1)
-		}
-	}
-	return goMatch(0, 0)
+// matchGlob applies path.Match to one slash-separated name. A malformed
+// pattern matches nothing; the picker checks it once before walking.
+func matchGlob(pattern, name string) bool {
+	ok, err := path.Match(pattern, name)
+	return err == nil && ok
+}
+
+// globError returns path.Match's malformed-pattern error, if any.
+func globError(pattern string) error {
+	_, err := path.Match(pattern, "")
+	return err
 }
 
 // shellQuote quotes a path for the palette's argument line.
@@ -190,6 +176,12 @@ func (a *App) pickFile(target pickTarget) {
 		}
 	} else if a.Palette.Args == nil {
 		return
+	}
+	if glob != "" {
+		if err := globError(glob); err != nil {
+			a.toast = "invalid glob: " + err.Error()
+			return
+		}
 	}
 	var items []string
 	if target == pickScope {

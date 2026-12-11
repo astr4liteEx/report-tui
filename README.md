@@ -5,7 +5,7 @@ tools rebuild described in `PLAN.md` in the `refactor` worktree, and will
 replace the Rust implementation in `../util/rpt-tui` (historical name) when the rebuild is
 accepted.
 
-**Status: step 05.3.** Report discovery, `--describe`, the Findings and
+**Status: step 05.4.** Report discovery, `--describe`, the Findings and
 Problems, Pages, Scope and Evidence views, their navigation and previews, and
 the selection variables runs get are implemented. The command palette, chains
 and their forms, the file and scope pickers, `config.yaml`, `chains.d`, keys
@@ -15,6 +15,13 @@ export, notifications, evidence images and checker plugins are implemented.
 The checklist audit is complete: 282 of 290 behaviour items and 489 of 499
 Rust tests are covered; the remaining write-chain end-to-end tests, accepted
 differences and follow-ups are in [`docs/audit-10.6.md`](docs/audit-10.6.md).
+
+Previews render Markdown through Glamour when the theme has colour. A
+deterministic plain renderer is the fallback for `NO_COLOR`/`TERM=dumb` and for
+fenced code, tables, images, raw HTML, block quotes and horizontal rules,
+whose exact output is pinned. Glamour is MIT and renders locally; no preview
+content leaves the process. File-picker globs use `path.Match`; a malformed
+pattern is a toast and offers no files. Report reads and writes are unchanged.
 
 ## Start here
 
@@ -92,7 +99,7 @@ internal/history/             per-report run history, recent commands, remembere
 internal/notify/              run-end messages, OSC/bell/notify.command
 internal/images/              terminal graphics protocol choice and image output
 internal/report/              report client, report discovery, the report model, checkers
-internal/markdown/            report previews: headings, emphasis, links, tables, code
+internal/markdown/            report previews: Glamour, with a plain fallback
 internal/run/                 PTYs, the emulator, status, keys, chains, transcripts, scratch folders
 internal/atomicfile/          whole-file writes
 internal/buildinfo/          interface/build version and pack version ranges
