@@ -10,7 +10,7 @@ package_version_var=github.com/astr4liteEx/report-tui/internal/buildinfo.BuildVe
 # shellcheck disable=SC2034
 package_builds=("bin/report-tui=./")
 # shellcheck disable=SC2034
-package_files=("README.md=README.md" "LICENSE=LICENSE")
+package_files=("README.md=README.md" "LICENSE=LICENSE" "docs=docs")
 
 package_stage() {
 	local stage=$1

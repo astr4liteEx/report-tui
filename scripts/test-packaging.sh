@@ -17,7 +17,8 @@ done
 for arch in amd64 arm64; do
 	name="report-tui_snapshot_linux_$arch"
 	tar -tzf "$tmp/one/$name.tar.gz" >"$tmp/contents"
-	for entry in bin/report-tui install.sh .chainkit/package.sh README.md LICENSE; do
+	for entry in bin/report-tui install.sh .chainkit/package.sh README.md LICENSE \
+		docs/config.md docs/behaviour-checklist.md; do
 		grep -Fx "$name/$entry" "$tmp/contents" >/dev/null
 	done
 	mkdir -p "$tmp/unpacked-$arch"
