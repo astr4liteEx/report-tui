@@ -7,8 +7,8 @@ require (
 	charm.land/cvt v1.0.0
 	charm.land/glamour/v2 v2.0.1
 	charm.land/lipgloss/v2 v2.0.4
-	github.com/astr4liteEx/chainkit v0.0.0
-	github.com/astr4liteEx/chainkit/tui v0.0.0
+	github.com/astr4liteEx/chainkit v0.1.0
+	github.com/astr4liteEx/chainkit/tui v0.1.0
 	github.com/astr4liteEx/report/sdk v0.2.1
 	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/charmbracelet/ultraviolet v0.0.0-20261125122737-8ed499892fb4
