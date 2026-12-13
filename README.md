@@ -34,7 +34,7 @@ This release is `v0.3.0`. report-tui needs `report` on `PATH`. It works with rep
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
 tar xzf report-tui_0.3.0_linux_amd64.tar.gz
-report-tui_0.3.0_linux_amd64/install.sh --bin-dir ~/.local/bin
+sh report-tui_0.3.0_linux_amd64/install.sh --bin-dir ~/.local/bin
 ```
 
 **From a checkout** (Go 1.27): keep this repository beside `chainkit` and `report`; `go.mod` has local `replace` directives for both. `scripts/install.sh` builds and installs `report-tui` into `~/.local/bin`, `$PREFIX/bin`, or a folder you pass:
